@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<section class="destaque">
+  <h1>Seu horário no salão, sem fila no WhatsApp.</h1>
+  <p>Escolha o serviço, o profissional e o melhor horário. A confirmação chega na hora.</p>
+  {% if current_user.is_authenticated %}
+    <p class="aviso-breve">O agendamento online será liberado nas próximas entregas.</p>
+  {% else %}
+    <a class="btn btn-principal" href="{{ url_for('contas.entrar') }}">Quero agendar</a>
+  {% endif %}
+</section>
+
+<section class="secao">
+  <h2>Áreas do salão</h2>
+  <div class="grade">
+    {% for area in areas %}
+      <article class="card">
+        <h3>{{ area.nome }}</h3>
+        <p>{{ area.descricao }}</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="secao">
+  <h2>Como funciona</h2>
+  <ol class="passos">
+    {% for passo in passos %}
+      <li>{{ passo }}</li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="secao">
+  <h2>Profissionais</h2>
+  <p class="aviso-breve">A equipe será exibida aqui assim que o cadastro de profissionais estiver pronto.</p>
+</section>
+{% endblock %}

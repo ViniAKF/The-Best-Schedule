@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}The Best Schedule{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+  <header class="barra">
+    <a class="logo" href="{{ url_for('site.inicio') }}">The Best <span>Schedule</span></a>
+    <nav class="menu">
+      {% if current_user.is_authenticated %}
+        <span class="saudacao">
+          Olá, {{ current_user.primeiro_nome }}
+          {% if current_user.eh_admin %}<small class="etiqueta">admin</small>{% endif %}
+        </span>
+        <form action="{{ url_for('contas.sair') }}" method="post">
+          <button class="btn btn-contorno" type="submit">Sair</button>
+        </form>
+      {% else %}
+        <a class="btn btn-contorno" href="{{ url_for('contas.entrar') }}">Entrar</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="conteudo">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for tipo, texto in mensagens %}
+        <div class="alerta alerta-{{ tipo }}" role="status">{{ texto }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  <footer class="rodape">
+    <p>The Best Schedule &middot; agendamento online para salões de beleza e estética</p>
+  </footer>
+</body>
+</html>
