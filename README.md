@@ -1,19 +1,19 @@
 # The Best Schedule
 
-Back-end web para **agendamento online em salões de beleza e estética**, feito com Python, Flask, Flask-Login, SQLAlchemy e SQLite.
+Web back-end for **online scheduling at beauty and spa salons**, built with Python, Flask, Flask-Login, SQLAlchemy, and SQLite.
 
-O objetivo é substituir os agendamentos manuais (WhatsApp e telefone) por um sistema em que o cliente vê serviços, profissionais e áreas do salão, agenda sozinho e recebe confirmação automática. O escopo completo e o planejamento por sprint estão em [docs/ESCOPO.md](docs/ESCOPO.md).
+The goal is to replace manual scheduling (via WhatsApp and phone) with a system where customers can view services, professionals, and salon areas, schedule appointments on their own, and receive automatic confirmation. The complete scope and sprint planning are in [docs/ESCOPO.md](docs/ESCOPO.md).
 
-## Estado atual (Sprint 1)
+## Current Status (Sprint 1)
 
-- Página inicial com as áreas do salão e o passo a passo do agendamento.
-- Login e logout com Flask-Login (senhas com hash).
-- Conta de administrador criada por comando.
-- Testes automatizados das páginas e do login.
+- Home page displaying salon areas and a step-by-step booking guide.
+- Login and logout using Flask-Login (hashed passwords).
+- Administrator account created via command line.
+- Automated tests for the pages and the login process.
 
-## Como rodar
+## How to run
 
-Requer Python 3.10 ou mais recente.
+Requires Python 3.10 or later.
 
 **Windows (PowerShell)**
 
@@ -35,54 +35,54 @@ flask --app app seed-admin
 flask --app app run --debug
 ```
 
-Abra http://127.0.0.1:5000. As tabelas são criadas automaticamente na primeira execução, e o banco fica em `instance/the_best_schedule.db`.
+Open http://127.0.0.1:5000. The tables are created automatically on the first run, and the database is located at `instance/the_best_schedule.db`.
 
-### Acesso de administrador
+### Administrator Access
 
-O comando `seed-admin` cria a conta:
+The `seed-admin` command creates the following account:
 
-- e-mail: `admin@thebestschedule.com`
-- senha: `admin123`
+- email: `admin@thebestschedule.com`
+- password: `admin123`
 
-Para usar outros valores, defina as variáveis `TBS_ADMIN_EMAIL` e `TBS_ADMIN_PASSWORD` antes de rodar o comando.
+To use different values, set the `TBS_ADMIN_EMAIL` and `TBS_ADMIN_PASSWORD` variables before running the command.
 
-### Testes
+### Testing
 
 ```bash
 pytest
 ```
 
-## Variáveis de ambiente
+## Environment Variables
 
-| Variável | Padrão | Uso |
+| Variable | Default | Usage |
 |---|---|---|
-| `TBS_SECRET_KEY` | chave de desenvolvimento | Assinatura da sessão (troque em produção) |
-| `TBS_DATABASE_URL` | `sqlite:///the_best_schedule.db` | Conexão com o banco |
-| `TBS_ADMIN_EMAIL` | `admin@thebestschedule.com` | E-mail do administrador inicial |
-| `TBS_ADMIN_PASSWORD` | `admin123` | Senha do administrador inicial |
+| `TBS_SECRET_KEY` | development key | Session signing (change in production) |
+| `TBS_DATABASE_URL` | `sqlite:///the_best_schedule.db` | Database connection |
+| `TBS_ADMIN_EMAIL` | `admin@thebestschedule.com` | Initial administrator email |
+| `TBS_ADMIN_PASSWORD` | `admin123` | Initial administrator password |
 
-## Rotas
+## Routes
 
-| Método | Rota | Descrição |
+| Method | Route | Description |
 |---|---|---|
-| GET | `/` | Página inicial |
-| GET, POST | `/login` | Formulário e autenticação |
-| POST | `/logout` | Encerra a sessão |
+| GET | `/` | Home page |
+| GET, POST | `/login` | Form and authentication |
+| POST | `/logout` | Logs out |
 
-## Estrutura
+## Structure
 
 ```
 the-best-schedule/
 ├── app/
-│   ├── __init__.py      # create_app e comandos de terminal
-│   ├── config.py        # configurações e variáveis de ambiente
-│   ├── extensions.py    # SQLAlchemy e LoginManager
-│   ├── models/          # modelos do banco (Conta)
-│   ├── site/            # páginas públicas
-│   ├── contas/          # login e logout
+│   ├── __init__.py      # create_app and terminal commands
+│   ├── config.py        # settings and environment variables
+│   ├── extensions.py    # SQLAlchemy and LoginManager
+│   ├── models/          # database models (Account)
+│   ├── site/            # public pages
+│   ├── accounts/          # login and logout
 │   ├── templates/       # HTML (Jinja2)
 │   └── static/          # CSS
-├── docs/ESCOPO.md
+├── docs/SCOPE.md
 ├── tests/
 ├── requirements.txt
 └── run.py
