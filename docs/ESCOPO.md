@@ -1,63 +1,63 @@
-# The Best Schedule: escopo do projeto
+# The Best Schedule: Project Scope
 
-## Problema
+## Problem
 
-O salão agenda clientes manualmente, pelo WhatsApp ou por telefone. Isso causa horários em conflito, retrabalho para confirmar e remarcar e nenhuma visão gerencial da agenda.
+The salon schedules clients manually, via WhatsApp or by phone. This leads to conflicting appointments, extra work to confirm and reschedule appointments, and no managerial overview of the schedule.
 
-## Objetivo
+## Objective
 
-Construir um back-end web em que clientes:
+Build a web back-end where clients can:
 
-- consultem serviços, profissionais disponíveis e áreas do salão (cabelo, estética facial, manicure, massagens etc.);
-- façam agendamentos sozinhos;
-- recebam confirmações automáticas.
+- view services, available professionals, and salon areas (hair, facials, manicures, massages, etc.);
+- book appointments on their own;
+- receive automatic confirmations.
 
-E em que a administração controle agenda, bloqueios e cancelamentos.
+And where management can control the schedule, block times, and handle cancellations.
 
-## Competências a demonstrar
+## Skills to Demonstrate
 
-- Aplicação web completa com autenticação e controle de acesso.
-- Agendamento com regras de disponibilidade.
-- Modelagem de banco de dados relacional.
-- Regras de negócio: cancelamento, bloqueio de horários e confirmação.
-- Código organizado, documentado e versionado.
-- Evolução técnica ao longo da residência.
+- Complete web application with authentication and access control.
+- Scheduling with availability rules.
+- Relational database modeling.
+- Business rules: cancellation, time slot blocking, and confirmation.
+- Organized, documented, and versioned code.
+- Technical growth throughout the residency.
 
-## Stack
+## Tech Stack
 
-Python, Flask, Flask-Login, Flask-SQLAlchemy, SQLite, Jinja2 e pytest. Versionamento com Git.
+Python, Flask, Flask-Login, Flask-SQLAlchemy, SQLite, Jinja2, and pytest. Version control with Git.
 
-## Perfis de acesso
+## Access Profiles
 
-| Perfil | Pode |
+| Profile | Can |
 |---|---|
-| Visitante | Ver a página inicial, serviços e profissionais |
-| Cliente | Agendar, consultar e cancelar os próprios horários |
-| Admin | Gerenciar catálogo, agenda, bloqueios e todos os agendamentos |
+| Visitor | View the home page, services, and professionals |
+| Client | Schedule, view, and cancel their own appointments |
+| Admin | Manage the catalog, calendar, time blocks, and all appointments |
 
-## Modelo de dados planejado
+## Planned Data Model
 
-| Entidade | Campos principais |
+| Entity | Main Fields |
 |---|---|
-| `contas` | id, nome, email, senha_hash, papel (cliente/admin), criada_em |
-| `areas` | id, nome, descricao |
-| `servicos` | id, area_id, nome, duracao_min, preco |
-| `profissionais` | id, nome, ativo |
-| `profissionais_servicos` | profissional_id, servico_id |
-| `jornadas` | id, profissional_id, dia_semana, inicio, fim |
-| `bloqueios` | id, profissional_id, inicio, fim, motivo |
-| `agendamentos` | id, conta_id, profissional_id, servico_id, inicio, fim, situacao, criado_em |
-| `historico_situacoes` | id, agendamento_id, de, para, registrado_em |
+| `accounts` | id, name, email, password_hash, role (customer/admin), created_on |
+| `areas` | id, name, description |
+| `services` | id, area_id, name, duration_min, price |
+| `professionals` | id, name, active |
+| `professionals_services` | professional_id, service_id |
+| `shifts` | id, professional_id, day_of_week, start, end |
+| `blocked_shifts` | id, professional_id, start, end, reason |
+| `appointments` | id, account_id, professional_id, service_id, start, end, status, created_on |
+| `status_history` | id, appointment_id, from, to, recorded_on |
 
-Situações de um agendamento: `pendente`, `confirmado`, `cancelado`, `concluido`.
+Appointment statuses: `pending`, `confirmed`, `canceled`, `completed`.
 
-## Cronograma
+## Schedule
 
-| Mês | Sprint | Foco | Entrega |
+| Month | Sprint | Focus | Delivery |
 |---|---|---|---|
-| 1 | S1 | Início do projeto | Entender o problema, levantar requisitos e montar o ambiente. Página inicial e login. |
-| 1 | S2 | Funcionalidades básicas | Cadastro de clientes, modelos de áreas, serviços e profissionais, catálogo na página inicial. |
-| 2 | S3 | Demais funcionalidades | Jornadas, horários livres, criação e cancelamento de agendamentos, regra de conflito. |
-| 2 | S4 | Ampliação e integração | Bloqueios, confirmação automática, histórico de situações, painel do admin. |
-| 3 | S5 | Testes | Testes das regras de negócio, revisão de segurança e refatoração. |
-| 3 | S6 | Resultados | Documentação final, ajustes e apresentação. |
+| 1 | S1 | Project kickoff | Understand the problem, gather requirements, and set up the environment. Home page and login. |
+| 1 | S2 | Basic features | Customer registration, area templates, services and professionals, catalog on the home page. |
+| 2 | S3 | Additional features | Shifts, available times, creating and canceling appointments, conflict rules. |
+| 2 | S4 | Expansion and integration | Blocking, automatic confirmation, status history, admin dashboard. |
+| 3 | S5 | Testing | Testing of business rules, security review, and refactoring. |
+| 3 | S6 | Results | Final documentation, adjustments, and presentation. |
