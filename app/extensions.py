@@ -4,6 +4,6 @@ from flask_sqlalchemy import SQLAlchemy
 db = SQLAlchemy()
 
 login_manager = LoginManager()
-login_manager.login_view = "contas.entrar"
-login_manager.login_message = "Entre na sua conta para continuar."
-login_manager.login_message_category = "erro"
+login_manager.login_view = "auth.login"
+login_manager.login_message = "Please log in to continue."
+login_manager.login_message_category = "error"

@@ -1,0 +1,14 @@
+{% macro row(a, show) %}
+  <li class="appt">
+    <span class="appt-time">{{ a.starts_at.strftime('%H:%M') }}–{{ a.ends_at.strftime('%H:%M') }}</span>
+    <span class="appt-main">
+      <strong>{{ a.service_name }}</strong>
+      {% if show == "customer" %}
+        with {{ a.customer.name }}{% if a.customer.phone %} &middot; {{ a.customer.phone }}{% endif %}
+      {% else %}
+        with {{ a.professional.name }} ({{ a.professional.job_title }})
+      {% endif %}
+    </span>
+    <span class="status status-{{ a.status }}">{{ a.status }}</span>
+  </li>
+{% endmacro %}

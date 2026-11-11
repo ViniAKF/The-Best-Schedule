@@ -1,0 +1,20 @@
+{% macro field(name, label, form, errors, type="text", autocomplete=None, placeholder="", required=True) %}
+  <div class="field{% if errors.get(name) %} has-error{% endif %}">
+    <label for="{{ name }}">{{ label }}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}"
+           {% if type != "password" %}value="{{ form.get(name, '') }}"{% endif %}
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+           {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+           {% if required %}required{% endif %}>
+    {% if errors.get(name) %}<p class="field-error">{{ errors[name] }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro account_fields(form, errors, phone_required=False) %}
+  {{ field("name", "Full name", form, errors, autocomplete="name") }}
+  {{ field("email", "Email", form, errors, type="email", autocomplete="email", placeholder="you@example.com") }}
+  {{ field("phone", "Phone" ~ ("" if phone_required else " (optional)"), form, errors, type="tel",
+           autocomplete="tel", placeholder="(11) 99999-0000", required=phone_required) }}
+  {{ field("password", "Password (at least 8 characters)", form, errors, type="password", autocomplete="new-password") }}
+  {{ field("password_confirm", "Confirm password", form, errors, type="password", autocomplete="new-password") }}
+{% endmacro %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h1>Your salon appointment, no more WhatsApp queues.</h1>
+  <p>Choose the service, your favorite professional and the best time. Confirmation arrives right away.</p>
+  {% if current_user.is_authenticated %}
+    <a class="btn btn-primary" href="{{ url_for('dashboard.home') }}">Go to my area</a>
+  {% else %}
+    <a class="btn btn-primary" href="{{ url_for('auth.register_customer') }}">Book now</a>
+    <p class="small">Work at the salon? <a href="{{ url_for('auth.register_staff') }}">Create a staff account</a>.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Salon areas</h2>
+  <div class="grid">
+    {% for area in areas %}
+      <article class="card">
+        <h3>{{ area.name }}</h3>
+        <p>{{ area.description }}</p>
+      </article>
+    {% else %}
+      <p class="muted">No areas yet. Run <code>flask --app app seed</code>.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <h2>Our team</h2>
+  <div class="grid">
+    {% for pro in team %}
+      <article class="card">
+        <h3>{{ pro.name }}</h3>
+        <p class="role-line">{{ pro.job_title }} &middot; {{ pro.area.name }}</p>
+        {% if pro.bio %}<p>{{ pro.bio }}</p>{% endif %}
+      </article>
+    {% else %}
+      <p class="muted">Our professionals will be listed here soon.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <h2>How it works</h2>
+  <ol class="steps">
+    {% for step in steps %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+</section>
+{% endblock %}

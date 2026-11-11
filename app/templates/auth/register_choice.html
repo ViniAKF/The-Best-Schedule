@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up · The Best Schedule{% endblock %}
+
+{% block content %}
+<section class="choice">
+  <h1>Create your account</h1>
+  <p class="subtitle">Tell us how you will use The Best Schedule.</p>
+
+  <div class="grid grid-2">
+    <a class="card card-link" href="{{ url_for('auth.register_customer') }}">
+      <h2>I'm a customer</h2>
+      <p>Book services, choose your professional and keep track of your appointments.</p>
+      <span class="btn btn-primary">Sign up as customer</span>
+    </a>
+    <a class="card card-link" href="{{ url_for('auth.register_staff') }}">
+      <h2>I work at the salon</h2>
+      <p>Hairdressers, barbers, manicurists, therapists. See your schedule and who you will see at each time.</p>
+      <span class="btn btn-outline">Sign up as staff</span>
+    </a>
+  </div>
+</section>
+{% endblock %}

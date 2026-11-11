@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Log in · The Best Schedule{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h1>Log in</h1>
+  <p class="subtitle">Customers and staff use the same login.</p>
+
+  <form method="post" class="form" novalidate>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="{{ email or '' }}"
+             autocomplete="email" placeholder="you@example.com" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <label class="checkbox"><input name="remember_me" type="checkbox"> Keep me logged in</label>
+    <button class="btn btn-primary btn-wide" type="submit">Log in</button>
+  </form>
+
+  <p class="small center">No account yet? <a href="{{ url_for('auth.register') }}">Sign up</a></p>
+</section>
+{% endblock %}

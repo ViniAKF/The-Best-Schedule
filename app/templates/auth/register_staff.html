@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_form.html" import account_fields, field %}
+
+{% block title %}Staff sign-up · The Best Schedule{% endblock %}
+
+{% block content %}
+<section class="panel panel-wide">
+  <h1>Staff sign-up</h1>
+  <p class="subtitle">
+    For salon employees. Your profile appears to customers after the administration approves it.
+  </p>
+
+  <form method="post" class="form" novalidate>
+    {{ account_fields(form, errors, phone_required=True) }}
+
+    <div class="field{% if errors.get('area_id') %} has-error{% endif %}">
+      <label for="area_id">Area</label>
+      <select id="area_id" name="area_id" required>
+        <option value="">Choose…</option>
+        {% for area in areas %}
+          <option value="{{ area.id }}" {% if form.get('area_id') == area.id|string %}selected{% endif %}>{{ area.name }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('area_id') %}<p class="field-error">{{ errors['area_id'] }}</p>{% endif %}
+    </div>
+
+    {{ field("job_title", "Job title", form, errors, placeholder="Barber, Hairdresser, Manicurist…") }}
+
+    <div class="field">
+      <label for="bio">Short bio (optional)</label>
+      <textarea id="bio" name="bio" rows="3" maxlength="500"
+                placeholder="What you do best, so customers can choose you.">{{ form.get('bio', '') }}</textarea>
+    </div>
+
+    <button class="btn btn-primary btn-wide" type="submit">Send sign-up</button>
+  </form>
+</section>
+{% endblock %}

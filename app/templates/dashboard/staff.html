@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "dashboard/_appointment.html" import row %}
+
+{% block title %}My schedule · The Best Schedule{% endblock %}
+
+{% block content %}
+<h1>My schedule</h1>
+<p class="subtitle">{{ profile.job_title }}{% if profile.job_title|lower != profile.area.name|lower %} &middot; {{ profile.area.name }}{% endif %}</p>
+
+{% if not profile.approved %}
+  <div class="alert alert-info">
+    Your profile is waiting for approval by the salon administration.
+    Customers will be able to choose you once it is approved.
+  </div>
+{% endif %}
+
+<section class="section">
+  <h2>Upcoming customers</h2>
+  {% for day, items in schedule %}
+    <ul class="appt-list">
+      <li class="appt-day">{{ day.strftime('%A, %b %d') }}</li>
+      {% for a in items %}{{ row(a, "customer") }}{% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No customers booked yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}
