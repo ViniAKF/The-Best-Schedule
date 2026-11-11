@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "dashboard/_appointment.html" import row with context %}
+
+{% block title %}Bookings · The Best Schedule{% endblock %}
+
+{% block content %}
+<h1>Bookings</h1>
+<div class="day-nav">
+  <a class="btn btn-outline btn-small" href="{{ url_for('admin.bookings', day=previous_day.isoformat()) }}">&larr; Previous day</a>
+  <form method="get"><input type="date" name="day" value="{{ day.isoformat() }}" onchange="this.form.submit()" aria-label="Day"></form>
+  <a class="btn btn-outline btn-small" href="{{ url_for('admin.bookings', day=next_day.isoformat()) }}">Next day &rarr;</a>
+</div>
+
+<h2>{{ day.strftime('%A, %B %d') }}</h2>
+{% if appointments %}
+  <ul class="appt-list">
+    {% for a in appointments %}{{ row(a, "both", request.full_path) }}{% endfor %}
+  </ul>
+{% else %}
+  <p class="muted">No bookings on this day.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_search.html" import booking_header %}
+
+{% block title %}Choose a professional · The Best Schedule{% endblock %}
+
+{% block content %}
+{{ booking_header(service, 2) }}
+
+<h2>Choose the professional</h2>
+<div class="grid">
+  {% for pro, next_days in professionals %}
+    {% if next_days %}
+      <a class="card card-link" href="{{ url_for('booking.professional_slots', service_id=service.id, professional_id=pro.id) }}">
+        <h3>{{ pro.name }}</h3>
+        <p class="role-line">{{ pro.job_title }}</p>
+        {% if pro.bio %}<p>{{ pro.bio }}</p>{% endif %}
+        <span class="small">Next free day: {{ next_days[0].strftime('%a, %b %d') }} &rarr;</span>
+      </a>
+    {% else %}
+      <article class="card card-disabled">
+        <h3>{{ pro.name }}</h3>
+        <p class="role-line">{{ pro.job_title }}</p>
+        <span class="small">Fully booked for now</span>
+      </article>
+    {% endif %}
+  {% endfor %}
+</div>
+<p class="small"><a href="{{ url_for('booking.choose_time', service_id=service.id) }}">Prefer to choose the time first?</a></p>
+{% endblock %}

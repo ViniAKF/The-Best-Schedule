@@ -1,14 +1,39 @@
-{% macro row(a, show) %}
-  <li class="appt">
+{% macro row(a, show, back) %}
+  <li class="appt appt-{{ a.status }}">
     <span class="appt-time">{{ a.starts_at.strftime('%H:%M') }}–{{ a.ends_at.strftime('%H:%M') }}</span>
     <span class="appt-main">
-      <strong>{{ a.service_name }}</strong>
+      <strong>{{ a.service.name }}</strong>
       {% if show == "customer" %}
         with {{ a.customer.name }}{% if a.customer.phone %} &middot; {{ a.customer.phone }}{% endif %}
+      {% elif show == "both" %}
+        &middot; {{ a.customer.name }} with {{ a.professional.name }}
       {% else %}
         with {{ a.professional.name }} ({{ a.professional.job_title }})
       {% endif %}
+      <span class="appt-extra">{{ a.price|money }} &middot; code {{ a.code }}</span>
     </span>
     <span class="status status-{{ a.status }}">{{ a.status }}</span>
+    {% if can_complete(a, current_user) %}
+      <form method="post" action="{{ url_for('dashboard.complete_appointment', appointment_id=a.id) }}">
+        <input type="hidden" name="back" value="{{ back }}">
+        <button class="btn btn-primary btn-small" type="submit">Mark done</button>
+      </form>
+    {% endif %}
+    {% if can_cancel(a, current_user) %}
+      <form method="post" action="{{ url_for('dashboard.cancel_appointment', appointment_id=a.id) }}"
+            onsubmit="return confirm('Cancel this booking?');">
+        <input type="hidden" name="back" value="{{ back }}">
+        <button class="btn btn-outline btn-small" type="submit">Cancel</button>
+      </form>
+    {% endif %}
   </li>
+{% endmacro %}
+
+{% macro day_groups(groups, show, back) %}
+  {% for day, items in groups %}
+    <ul class="appt-list">
+      <li class="appt-day">{{ day.strftime('%A, %b %d') }}</li>
+      {% for a in items %}{{ row(a, show, back) }}{% endfor %}
+    </ul>
+  {% endfor %}
 {% endmacro %}

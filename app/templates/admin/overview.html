@@ -6,14 +6,14 @@
 <h1>Administration</h1>
 
 <div class="grid stats">
+  <a class="card stat card-link" href="{{ url_for('admin.bookings') }}"><strong>{{ upcoming }}</strong><span>upcoming bookings</span></a>
+  <a class="card stat card-link" href="{{ url_for('admin.services') }}"><strong>{{ services_count }}</strong><span>services offered</span></a>
   <div class="card stat"><strong>{{ team|length }}</strong><span>active professionals</span></div>
-  <div class="card stat"><strong>{{ pending|length }}</strong><span>staff waiting approval</span></div>
   <div class="card stat"><strong>{{ customers }}</strong><span>customers</span></div>
-  <div class="card stat"><strong>{{ bookings }}</strong><span>bookings</span></div>
 </div>
 
 <section class="section">
-  <h2>Staff sign-ups to review</h2>
+  <h2>Staff sign-ups to review {% if pending %}<span class="tag">{{ pending|length }}</span>{% endif %}</h2>
   {% if pending %}
     <table class="table">
       <thead><tr><th>Name</th><th>Job</th><th>Area</th><th>Contact</th><th></th></tr></thead>
@@ -26,12 +26,12 @@
             <td>{{ pro.user.email }}<br><span class="muted">{{ pro.user.phone }}</span></td>
             <td>
               <div class="actions">
-              <form method="post" action="{{ url_for('admin.approve_staff', professional_id=pro.id) }}">
-                <button class="btn btn-primary btn-small" type="submit">Approve</button>
-              </form>
-              <form method="post" action="{{ url_for('admin.reject_staff', professional_id=pro.id) }}">
-                <button class="btn btn-outline btn-small" type="submit">Reject</button>
-              </form>
+                <form method="post" action="{{ url_for('admin.approve_staff', professional_id=pro.id) }}">
+                  <button class="btn btn-primary btn-small" type="submit">Approve</button>
+                </form>
+                <form method="post" action="{{ url_for('admin.reject_staff', professional_id=pro.id) }}">
+                  <button class="btn btn-outline btn-small" type="submit">Reject</button>
+                </form>
               </div>
             </td>
           </tr>
@@ -47,10 +47,15 @@
   <h2>Team</h2>
   {% if team %}
     <table class="table">
-      <thead><tr><th>Name</th><th>Job</th><th>Area</th><th>Bookings</th></tr></thead>
+      <thead><tr><th>Name</th><th>Job</th><th>Services</th><th>Works on</th></tr></thead>
       <tbody>
         {% for pro in team %}
-          <tr><td>{{ pro.name }}</td><td>{{ pro.job_title }}</td><td>{{ pro.area.name }}</td><td>{{ pro.appointments|length }}</td></tr>
+          <tr>
+            <td>{{ pro.name }}</td>
+            <td>{{ pro.job_title }}</td>
+            <td>{{ pro.services|length }}</td>
+            <td>{{ pro.workdays_label or '—' }}</td>
+          </tr>
         {% endfor %}
       </tbody>
     </table>

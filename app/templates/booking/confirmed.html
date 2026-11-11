@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Booking confirmed · The Best Schedule{% endblock %}
+
+{% block content %}
+<section class="panel panel-wide summary center">
+  <p class="big-check" aria-hidden="true">&#10003;</p>
+  <h1>Booking confirmed!</h1>
+  <p class="subtitle">Your booking code is <strong class="code">{{ appointment.code }}</strong></p>
+  <dl class="left">
+    <dt>Service</dt><dd>{{ appointment.service.name }}</dd>
+    <dt>Professional</dt><dd>{{ appointment.professional.name }}</dd>
+    <dt>When</dt><dd>{{ appointment.starts_at.strftime('%A, %B %d') }}, {{ appointment.starts_at.strftime('%H:%M') }} &ndash; {{ appointment.ends_at.strftime('%H:%M') }}</dd>
+    <dt>Price</dt><dd>{{ appointment.price|money }}</dd>
+  </dl>
+  <a class="btn btn-primary" href="{{ url_for('dashboard.customer') }}">See my bookings</a>
+  <a class="btn btn-outline" href="{{ url_for('booking.catalog') }}">Book something else</a>
+</section>
+{% endblock %}

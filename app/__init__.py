@@ -3,6 +3,7 @@ from flask import Flask
 
 from app.config import Settings
 from app.extensions import db, login_manager
+from app.formatting import register_filters
 
 
 def create_app(settings=Settings):
@@ -11,9 +12,15 @@ def create_app(settings=Settings):
 
     db.init_app(app)
     login_manager.init_app(app)
+    register_filters(app)
+
+    from app import scheduling
+
+    app.jinja_env.globals.update(can_cancel=scheduling.can_cancel, can_complete=scheduling.can_complete)
 
     from app.admin import admin_bp
     from app.auth import auth_bp
+    from app.booking import booking_bp
     from app.dashboard import dashboard_bp
     from app.main import main_bp
 
@@ -21,6 +28,7 @@ def create_app(settings=Settings):
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(booking_bp)
 
     from app.commands import seed
 

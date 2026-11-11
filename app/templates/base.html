@@ -11,9 +11,17 @@
     <a class="logo" href="{{ url_for('main.index') }}">The Best <span>Schedule</span></a>
     <nav class="menu">
       {% if current_user.is_authenticated %}
-        <a href="{{ url_for('dashboard.home') }}">
-          {% if current_user.is_admin %}Admin{% elif current_user.is_professional %}My schedule{% else %}My bookings{% endif %}
-        </a>
+        {% if current_user.is_admin %}
+          <a href="{{ url_for('admin.overview') }}">Admin</a>
+          <a href="{{ url_for('admin.bookings') }}">Bookings</a>
+          <a href="{{ url_for('admin.services') }}">Services</a>
+        {% elif current_user.is_professional %}
+          <a href="{{ url_for('dashboard.staff') }}">My schedule</a>
+          <a href="{{ url_for('dashboard.availability') }}">Availability</a>
+        {% else %}
+          <a href="{{ url_for('booking.catalog') }}">Book</a>
+          <a href="{{ url_for('dashboard.customer') }}">My bookings</a>
+        {% endif %}
         <span class="greeting">
           Hi, {{ current_user.first_name }}
           {% if not current_user.is_customer %}<small class="tag">{{ current_user.role }}</small>{% endif %}
@@ -22,6 +30,7 @@
           <button class="btn btn-outline" type="submit">Log out</button>
         </form>
       {% else %}
+        <a href="{{ url_for('booking.catalog') }}">Services</a>
         <a href="{{ url_for('auth.register') }}">Sign up</a>
         <a class="btn btn-outline" href="{{ url_for('auth.login') }}">Log in</a>
       {% endif %}

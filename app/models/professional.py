@@ -1,4 +1,5 @@
 from app.extensions import db
+from app.models.service import professional_services
 
 
 class Professional(db.Model):
@@ -22,6 +23,18 @@ class Professional(db.Model):
     area = db.relationship("Area", back_populates="professionals")
     appointments = db.relationship(
         "Appointment", back_populates="professional", order_by="Appointment.starts_at"
+    )
+    services = db.relationship(
+        "Service", secondary=professional_services, back_populates="professionals",
+        order_by="Service.name",
+    )
+    working_hours = db.relationship(
+        "WorkingHours", back_populates="professional", cascade="all, delete-orphan",
+        order_by="(WorkingHours.weekday, WorkingHours.start)",
+    )
+    time_blocks = db.relationship(
+        "TimeBlock", back_populates="professional", cascade="all, delete-orphan",
+        order_by="TimeBlock.starts_at",
     )
 
     @property
@@ -48,6 +61,16 @@ class Professional(db.Model):
         return (
             db.session.execute(db.select(cls).where(cls.approved.is_(False))).scalars().all()
         )
+
+    @property
+    def workdays_label(self):
+        from app.models.availability import WorkingHours
+
+        days = sorted({period.weekday for period in self.working_hours})
+        return ", ".join(WorkingHours.WEEKDAYS[day][:3] for day in days)
+
+    def offers(self, service):
+        return service in self.services
 
     def __repr__(self):
         return f"<Professional {self.user_id} {self.job_title}>"

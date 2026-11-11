@@ -165,3 +165,118 @@ h1 { margin-bottom: 0.25rem; }
 .alert { margin-bottom: 1rem; padding: 0.7rem 1rem; border-radius: 8px; background: #eef3fd; }
 .alert-error { background: #fde9ec; color: #8a1c2c; }
 .alert-success { background: #e8f6ee; color: #1d5e3a; }
+
+/* Search */
+.search { display: flex; gap: 0.5rem; margin: 1rem 0; }
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.9rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.search input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+.search-big { max-width: 620px; margin: 0 auto; }
+.search-big input { padding: 0.8rem 1rem; font-size: 1.05rem; }
+
+/* Chips (areas, days, times) */
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.chip:hover { border-color: var(--primary); color: var(--primary); }
+.chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chip-day { border-radius: var(--radius); min-width: 4rem; padding: 0.4rem 0.6rem; line-height: 1.2; }
+.chip-day span { font-size: 0.75rem; font-weight: 400; }
+.chip-day strong { font-size: 1.2rem; }
+.chip-time { border-radius: var(--radius); min-width: 5rem; }
+.chip-time small { font-size: 0.7rem; font-weight: 400; opacity: 0.8; }
+
+/* Service tickets */
+.tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 1px dashed var(--primary);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+}
+.ticket:hover { background: #fbeef4; }
+.ticket-name { font-weight: 700; }
+.ticket-meta { color: var(--primary); font-weight: 600; font-size: 0.9rem; }
+.ticket-desc { color: var(--muted); font-size: 0.85rem; }
+
+/* Booking flow */
+.booking-head h1 { margin: 0.5rem 0 0; }
+.progress { display: flex; gap: 0.5rem; list-style: none; padding: 0; margin: 0.5rem 0 1.5rem; flex-wrap: wrap; }
+.progress li { padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.8rem; background: #eee; color: var(--muted); }
+.progress li.done { background: #e8f6ee; color: #1d5e3a; }
+.progress li.current { background: var(--primary); color: #fff; }
+.card-disabled { opacity: 0.55; }
+.summary dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 1rem 0 0.5rem; text-align: left; }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; font-weight: 600; }
+.big-check {
+  width: 3.5rem; height: 3.5rem; margin: 0 auto; line-height: 3.5rem;
+  border-radius: 50%; background: #e8f6ee; color: #1d5e3a; font-size: 2rem;
+}
+.code { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.1em; color: var(--primary); }
+.summary .btn { margin-top: 0.75rem; }
+.title-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+
+/* Appointment rows: actions and status */
+.appt form { margin: 0; }
+.appt-extra { display: block; font-size: 0.8rem; color: var(--muted); }
+.appt-cancelled { opacity: 0.6; border-left-color: #c0394f; }
+.appt-completed { border-left-color: #1d5e3a; }
+.status-completed { background: #e3ecf9; color: #1f4c8a; }
+
+/* Staff availability */
+.card h2 { margin-top: 0; }
+.hours td { vertical-align: middle; }
+.time-pair { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.time-pair input, .inline-form input {
+  padding: 0.35rem 0.5rem; font: inherit; border: 1px solid var(--border); border-radius: 8px;
+}
+.card .table { margin-bottom: 1rem; }
+.service-group { border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 0.75rem; padding: 0.5rem 1rem 0.75rem; }
+.service-group legend { font-weight: 700; color: var(--primary); padding: 0 0.3rem; }
+.service-group .checkbox { margin-top: 0.4rem; }
+.block-list { list-style: none; padding: 0; margin: 0 0 1rem; }
+.block-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: 0.5rem 0; border-bottom: 1px solid var(--border);
+}
+.block-list form { margin: 0; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.inline-form .field { margin-top: 0; }
+.inline-form .checkbox { margin: 0 0 0.5rem; }
+.inline-form .grow { flex: 1; min-width: 180px; }
+.inline-form .grow input { width: 100%; }
+
+/* Admin */
+tr.inactive td { color: var(--muted); }
+.day-nav { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0; }
+.day-nav form { margin: 0; }
+.day-nav input { padding: 0.3rem 0.5rem; font: inherit; border: 1px solid var(--border); border-radius: 8px; }
+
+@media (max-width: 640px) {
+  .search { flex-direction: column; }
+  .table { display: block; overflow-x: auto; }
+  .content { padding: 1rem; }
+}

@@ -1,0 +1,39 @@
+{% macro search_bar(query="", area_id=None, big=False) %}
+  <form class="search{% if big %} search-big{% endif %}" action="{{ url_for('booking.catalog') }}" method="get" role="search">
+    <input type="search" name="q" value="{{ query }}" placeholder="What would you like to do? e.g. haircut, manicure, massage"
+           aria-label="Search services">
+    {% if area_id %}<input type="hidden" name="area" value="{{ area_id }}">{% endif %}
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+{% endmacro %}
+
+{% macro service_ticket(service) %}
+  <a class="ticket" href="{{ url_for('booking.choose_mode', service_id=service.id) }}">
+    <span class="ticket-name">{{ service.name }}</span>
+    <span class="ticket-meta">{{ service.duration_label }} &middot; {{ service.price_label }}</span>
+    {% if service.description %}<span class="ticket-desc">{{ service.description }}</span>{% endif %}
+  </a>
+{% endmacro %}
+
+{% macro booking_header(service, step) %}
+  <div class="booking-head">
+    <a class="small" href="{{ url_for('booking.catalog') }}">&larr; All services</a>
+    <h1>{{ service.name }}</h1>
+    <p class="subtitle">{{ service.area.name }} &middot; {{ service.duration_label }} &middot; {{ service.price_label }}</p>
+    <ol class="progress">
+      {% for label in ["Service", "Professional or time", "Confirm"] %}
+        <li class="{% if loop.index < step %}done{% elif loop.index == step %}current{% endif %}">{{ label }}</li>
+      {% endfor %}
+    </ol>
+  </div>
+{% endmacro %}
+
+{% macro day_chips(days, day, endpoint) %}
+  <div class="chips" aria-label="Days">
+    {% for d in days %}
+      <a class="chip chip-day{% if d == day %} active{% endif %}" href="{{ url_for(endpoint, day=d.isoformat(), **kwargs) }}">
+        <span>{{ d.strftime('%a') }}</span><strong>{{ d.strftime('%d') }}</strong><span>{{ d.strftime('%b') }}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% endmacro %}

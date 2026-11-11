@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_search.html" import booking_header, day_chips %}
+
+{% block title %}Choose a time · The Best Schedule{% endblock %}
+
+{% block content %}
+{{ booking_header(service, 2) }}
+
+<h2>Choose the time</h2>
+<p class="small"><a href="{{ url_for('booking.choose_professional', service_id=service.id) }}">Prefer to choose the professional?</a></p>
+
+{% if days %}
+  {{ day_chips(days, day, 'booking.choose_time', service_id=service.id) }}
+  <h3>{{ day.strftime('%A, %B %d') }}</h3>
+  <div class="chips">
+    {% for slot, pros in slots.items() %}
+      <a class="chip chip-time{% if slot == chosen %} active{% endif %}"
+         href="{{ url_for('booking.choose_time', service_id=service.id, day=day.isoformat(), slot=slot.strftime('%Y-%m-%dT%H:%M')) }}#who">
+        {{ slot.strftime('%H:%M') }}<small>{{ pros|length }} free</small>
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if chosen %}
+    <section class="section" id="who">
+      <h2>Free at {{ chosen.strftime('%H:%M') }}</h2>
+      <div class="grid">
+        {% for pro in free_professionals %}
+          <a class="card card-link" href="{{ url_for('booking.confirm', service=service.id, professional=pro.id, slot=chosen.strftime('%Y-%m-%dT%H:%M')) }}">
+            <h3>{{ pro.name }}</h3>
+            <p class="role-line">{{ pro.job_title }}</p>
+            {% if pro.bio %}<p>{{ pro.bio }}</p>{% endif %}
+            <span class="btn btn-primary btn-small">Book with {{ pro.user.first_name }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% else %}
+  <p class="muted">There are no free times for this service in the next days.</p>
+{% endif %}
+{% endblock %}

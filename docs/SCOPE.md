@@ -37,41 +37,46 @@ Python, Flask, Flask-Login, Flask-SQLAlchemy, SQLite, Jinja2 and pytest. Version
 |---|---|---|
 | Visitor | | See the home page, areas and team |
 | Customer | Self sign-up at `/register/customer` | Book with a chosen professional, see and cancel own bookings |
-| Professional | Self sign-up at `/register/staff`, then approved by an admin | See own schedule and the customers booked; later, manage working hours |
+| Professional | Self sign-up at `/register/staff`, then approved by an admin | See own schedule and customers booked, set working hours, services and days off, cancel or mark bookings as done |
 | Admin | `flask seed` | Approve staff, manage catalog, schedule, blocks and all bookings |
 
 Staff sign-up needs approval so that nobody can pose as a salon employee and appear to customers.
 
 ## Data model
 
-Already implemented:
+| Table | Main fields | Since |
+|---|---|---|
+| `users` | id, name, email, phone, password_hash, role (customer/professional/admin), created_at | S1 |
+| `areas` | id, name, description | S2 |
+| `professionals` | id, user_id, area_id, job_title, bio, approved, active | S2 |
+| `services` | id, area_id, name, description, duration_min, price, keywords, active | S3 |
+| `professional_services` | professional_id, service_id | S3 |
+| `working_hours` | id, professional_id, weekday, start, end | S3 |
+| `time_blocks` | id, professional_id, starts_at, ends_at, reason | S3 |
+| `appointments` | id, code, customer_id, professional_id, service_id, starts_at, ends_at, status, price, notes, created_at, cancelled_at | S2, S3 |
+| `status_history` | id, appointment_id, from_status, to_status, changed_at | planned (S4) |
 
-| Table | Main fields |
+Appointment statuses: `pending`, `confirmed`, `cancelled`, `completed`. Online bookings are confirmed immediately. The price is copied into the appointment so later price changes do not alter past bookings.
+
+## Services offered
+
+| Area | Services |
 |---|---|
-| `users` | id, name, email, phone, password_hash, role (customer/professional/admin), created_at |
-| `areas` | id, name, description |
-| `professionals` | id, user_id, area_id, job_title, bio, approved, active |
-| `appointments` | id, customer_id, professional_id, service_name, starts_at, ends_at, status, notes, created_at |
+| Hair | Women's haircut, Blow-dry, Hair coloring, Highlights, Hydration treatment, Keratin straightening |
+| Barber | Men's haircut, Beard trim, Haircut and beard, Hot towel shave, Kids' haircut |
+| Nails | Manicure, Pedicure, Manicure and pedicure, Gel nails, Nail art |
+| Facial aesthetics | Skin cleansing, Eyebrow design, Eyebrow tinting, Eyelash extension, Facial hydration |
+| Massage | Relaxing massage, Lymphatic drainage, Shaping massage, Hot stone massage |
 
-Planned:
-
-| Table | Main fields |
-|---|---|
-| `services` | id, area_id, name, duration_min, price |
-| `professional_services` | professional_id, service_id |
-| `working_hours` | id, professional_id, weekday, start, end |
-| `time_blocks` | id, professional_id, starts_at, ends_at, reason |
-| `status_history` | id, appointment_id, from_status, to_status, changed_at |
-
-Appointment statuses: `pending`, `confirmed`, `cancelled`, `completed`. When `services` exists, `appointments.service_name` becomes a `service_id` foreign key.
+Durations and prices are in `app/catalog_data.py` and can be changed by the admin.
 
 ## Schedule
 
 | Month | Sprint | Focus | Delivery |
 |---|---|---|---|
 | 1 | S1 | Project kick-off | Understand the problem, gather requirements, set up the environment. Home page and login. |
-| 1 | S2 | Basic features | Customer and staff sign-up, roles and access control, staff approval, areas, role dashboards. Services catalog. |
-| 2 | S3 | Remaining features | Working hours, free slots, booking with a chosen professional, cancellation, conflict rule. |
-| 2 | S4 | Expansion and integration | Time blocks, automatic confirmation, status history, admin schedule management. |
+| 1 | S2 | Basic features | Customer and staff sign-up, roles and access control, staff approval, areas, role dashboards. |
+| 2 | S3 | Remaining features | Services catalog and search, working hours, time blocks, free slots, booking by professional or by time, automatic confirmation, cancellation, conflict rules. |
+| 2 | S4 | Expansion and integration | Status history, email or WhatsApp confirmations, admin booking on behalf of walk-in customers, reports. |
 | 3 | S5 | Testing | Tests for the business rules, security review and refactoring. |
 | 3 | S6 | Results | Final documentation, adjustments and presentation. |

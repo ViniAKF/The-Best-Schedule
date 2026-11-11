@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_search.html" import booking_header %}
+
+{% block title %}{{ service.name }} · The Best Schedule{% endblock %}
+
+{% block content %}
+{{ booking_header(service, 2) }}
+
+<h2>How do you want to choose?</h2>
+{% if service.bookable_professionals %}
+  <div class="grid grid-2">
+    <a class="card card-link" href="{{ url_for('booking.choose_professional', service_id=service.id) }}">
+      <h3>Choose the professional</h3>
+      <p>Pick who you want and see their free times.</p>
+      <span class="small">{{ service.bookable_professionals|length }} professional(s) offer this &rarr;</span>
+    </a>
+    <a class="card card-link" href="{{ url_for('booking.choose_time', service_id=service.id) }}">
+      <h3>Choose the time</h3>
+      <p>Pick the day and time that suit you and see who is free.</p>
+      <span class="small">Best when you are in a hurry &rarr;</span>
+    </a>
+  </div>
+{% else %}
+  <p class="muted">No professional offers this service at the moment. Please choose another one.</p>
+{% endif %}
+{% endblock %}

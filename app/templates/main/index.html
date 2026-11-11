@@ -1,13 +1,12 @@
 {% extends "base.html" %}
+{% from "_search.html" import search_bar %}
 
 {% block content %}
 <section class="hero">
   <h1>Your salon appointment, no more WhatsApp queues.</h1>
   <p>Choose the service, your favorite professional and the best time. Confirmation arrives right away.</p>
-  {% if current_user.is_authenticated %}
-    <a class="btn btn-primary" href="{{ url_for('dashboard.home') }}">Go to my area</a>
-  {% else %}
-    <a class="btn btn-primary" href="{{ url_for('auth.register_customer') }}">Book now</a>
+  {{ search_bar(big=True) }}
+  {% if not current_user.is_authenticated %}
     <p class="small">Work at the salon? <a href="{{ url_for('auth.register_staff') }}">Create a staff account</a>.</p>
   {% endif %}
 </section>
@@ -16,10 +15,11 @@
   <h2>Salon areas</h2>
   <div class="grid">
     {% for area in areas %}
-      <article class="card">
+      <a class="card card-link" href="{{ url_for('booking.catalog', area=area.id) }}">
         <h3>{{ area.name }}</h3>
         <p>{{ area.description }}</p>
-      </article>
+        <span class="small">{{ area.services|selectattr('active')|list|length }} services &rarr;</span>
+      </a>
     {% else %}
       <p class="muted">No areas yet. Run <code>flask --app app seed</code>.</p>
     {% endfor %}

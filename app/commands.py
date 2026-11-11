@@ -1,18 +1,34 @@
-"""Terminal commands: `flask --app app seed [--demo]`."""
-from datetime import date, datetime, time, timedelta
+"""Terminal commands: `flask --app app seed [--demo] [--reset]`."""
+from datetime import datetime, time, timedelta
+from decimal import Decimal
 
 import click
 from flask import current_app
 
+from app import scheduling
+from app.catalog_data import AREAS, DEMO_TEAM, SERVICES
 from app.extensions import db
-from app.models import Appointment, Area, Professional, User
+from app.models import Appointment, Area, Professional, Service, User
+from app.models.availability import default_working_hours
 
 
-def _ensure_areas():
-    existing = {area.name for area in Area.all_sorted()}
-    for name, description in Area.DEFAULTS:
+def _ensure_catalog():
+    areas = {area.name: area for area in Area.all_sorted()}
+    for name, description in AREAS:
+        if name not in areas:
+            areas[name] = Area(name=name, description=description)
+            db.session.add(areas[name])
+
+    existing = {s.name for s in db.session.execute(db.select(Service)).scalars()}
+    for area, name, minutes, price, description, keywords in SERVICES:
         if name not in existing:
-            db.session.add(Area(name=name, description=description))
+            db.session.add(
+                Service(
+                    area=areas[area], name=name, duration_min=minutes, price=Decimal(price),
+                    description=description, keywords=keywords,
+                )
+            )
+    db.session.flush()
 
 
 def _ensure_user(name, email, password, role, phone=None):
@@ -24,68 +40,60 @@ def _ensure_user(name, email, password, role, phone=None):
     return user
 
 
+def _next_workday(after):
+    day = after + timedelta(days=1)
+    while day.weekday() == 6:  # the salon is closed on Sundays
+        day += timedelta(days=1)
+    return day
+
+
 def _create_demo_data():
     areas = {area.name: area for area in Area.all_sorted()}
+    services = {s.name: s for s in db.session.execute(db.select(Service)).scalars()}
 
-    barber_user = _ensure_user(
-        "Carlos Mendes", "carlos@thebestschedule.com", "staff123", User.ROLE_PROFESSIONAL
-    )
-    nails_user = _ensure_user(
-        "Ana Lima", "ana@thebestschedule.com", "staff123", User.ROLE_PROFESSIONAL
-    )
+    for name, email, area, job_title, bio, offered in DEMO_TEAM:
+        user = _ensure_user(name, email, "staff123", User.ROLE_PROFESSIONAL, "(11) 95555-0000")
+        if user.professional is None:
+            user.professional = Professional(
+                area=areas[area], job_title=job_title, bio=bio, approved=True,
+                services=[services[s] for s in offered], working_hours=default_working_hours(),
+            )
+
     customer = _ensure_user(
         "Julia Costa", "julia@example.com", "customer123", User.ROLE_CUSTOMER, "(11) 98888-0000"
     )
-    db.session.flush()
-
-    if barber_user.professional is None:
-        db.session.add(
-            Professional(
-                user=barber_user,
-                area=areas["Barber"],
-                job_title="Barber",
-                bio="Classic cuts and beard design.",
-                approved=True,
-            )
-        )
-    if nails_user.professional is None:
-        db.session.add(
-            Professional(
-                user=nails_user,
-                area=areas["Nails"],
-                job_title="Manicurist",
-                bio="Gel nails and nail art.",
-                approved=True,
-            )
-        )
+    _ensure_user("João Silva", "joao@example.com", "customer123", User.ROLE_CUSTOMER, "(11) 97777-0000")
     db.session.flush()
 
     if not customer.appointments:
-        tomorrow = date.today() + timedelta(days=1)
-        slots = [
-            (barber_user.professional, "Haircut", time(10, 0), 45),
-            (barber_user.professional, "Beard trim", time(11, 0), 30),
-            (nails_user.professional, "Manicure", time(14, 30), 60),
-        ]
-        for professional, service, start, minutes in slots:
-            starts_at = datetime.combine(tomorrow, start)
+        day = _next_workday(scheduling.now().date())
+        carlos = User.find_by_email("carlos@thebestschedule.com").professional
+        ana = User.find_by_email("ana@thebestschedule.com").professional
+        for professional, service, start in [
+            (carlos, services["Men's haircut"], time(10, 0)),
+            (carlos, services["Beard trim"], time(11, 0)),
+            (ana, services["Manicure"], time(14, 30)),
+        ]:
+            starts_at = datetime.combine(day, start)
             db.session.add(
                 Appointment(
-                    customer=customer,
-                    professional=professional,
-                    service_name=service,
-                    starts_at=starts_at,
-                    ends_at=starts_at + timedelta(minutes=minutes),
-                    status=Appointment.STATUS_CONFIRMED,
+                    customer=customer, professional=professional, service=service, price=service.price,
+                    starts_at=starts_at, ends_at=starts_at + timedelta(minutes=service.duration_min),
                 )
             )
 
 
 @click.command("seed")
-@click.option("--demo", is_flag=True, help="Also create sample professionals, a customer and bookings.")
-def seed(demo):
-    """Create the salon areas and the administrator account."""
-    _ensure_areas()
+@click.option("--demo", is_flag=True, help="Also create sample staff, customers and bookings.")
+@click.option("--reset", is_flag=True, help="Delete ALL data and recreate the tables first.")
+def seed(demo, reset):
+    """Create the salon areas, the services catalog and the administrator account."""
+    if reset:
+        click.confirm("This deletes every account and booking. Continue?", abort=True)
+        db.drop_all()
+        db.create_all()
+
+    _ensure_catalog()
     _ensure_user(
         "Administration",
         current_app.config["ADMIN_EMAIL"],
@@ -96,6 +104,6 @@ def seed(demo):
         _create_demo_data()
     db.session.commit()
 
-    click.echo("Areas and administrator ready.")
+    click.echo(f"Catalog ready: {len(AREAS)} areas and {len(SERVICES)} services. Administrator ready.")
     if demo:
         click.echo("Demo data ready (see README for the sample logins).")

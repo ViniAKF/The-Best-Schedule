@@ -1,8 +1,9 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 
+from app import scheduling
 from app.extensions import db
-from app.models import Appointment, Area, Professional, User
-from tests.conftest import make_user
+from app.models import Area, Professional, User
+from tests.conftest import make_user, service
 
 
 def test_dashboard_requires_login(client):
@@ -33,30 +34,17 @@ def test_staff_cannot_open_admin_page(client, login):
     assert client.get("/admin/").status_code == 403
 
 
-def test_staff_sees_customers_in_their_schedule(app, client, login):
-    pro = User.find_by_email("pedro@example.com").professional
-    customer = User.find_by_email("maria@example.com")
-    start = datetime.now().replace(second=0, microsecond=0) + timedelta(days=1)
-    db.session.add(
-        Appointment(
-            customer=customer,
-            professional=pro,
-            service_name="Haircut",
-            starts_at=start,
-            ends_at=start + timedelta(minutes=45),
-            status=Appointment.STATUS_CONFIRMED,
-        )
-    )
-    db.session.commit()
+def test_staff_sees_customers_in_their_schedule(client, login, people):
+
+    scheduling.book(people.maria, people.pedro, service("Men's haircut"), datetime(2030, 1, 8, 10, 0))
 
     login("pedro@example.com")
     staff_page = client.get("/dashboard/staff").get_data(as_text=True)
-    assert "Haircut" in staff_page and "Maria Souza" in staff_page
+    assert "Men&#39;s haircut" in staff_page and "Maria Souza" in staff_page
 
-    client.post("/logout")
     login("maria@example.com")
     customer_page = client.get("/dashboard/customer").get_data(as_text=True)
-    assert "Haircut" in customer_page and "Pedro Alves" in customer_page
+    assert "Men&#39;s haircut" in customer_page and "Pedro Alves" in customer_page
 
 
 def _pending_professional():

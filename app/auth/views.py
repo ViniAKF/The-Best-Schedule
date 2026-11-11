@@ -7,6 +7,7 @@ from app.auth import auth_bp
 from app.auth.forms import validate_account, validate_professional
 from app.extensions import db
 from app.models import Area, Professional, User
+from app.models.availability import default_working_hours
 
 
 def _next_page():
@@ -83,7 +84,7 @@ def register_customer():
 
     login_user(user)
     flash("Your account is ready. Welcome to The Best Schedule!", "success")
-    return redirect(url_for("dashboard.home"))
+    return redirect(_next_page())
 
 
 @auth_bp.route("/register/staff", methods=["GET", "POST"])
@@ -102,12 +103,16 @@ def register_staff():
             400,
         )
 
+    area = db.session.get(Area, int(request.form["area_id"]))
     user = _new_user(request.form, User.ROLE_PROFESSIONAL)
     user.professional = Professional(
-        area_id=int(request.form["area_id"]),
+        area=area,
         job_title=request.form["job_title"].strip(),
         bio=request.form.get("bio", "").strip()[:500],
         approved=False,
+        # Sensible defaults the professional can change on the Availability page
+        services=[s for s in area.services if s.active],
+        working_hours=default_working_hours(),
     )
     db.session.add(user)
     db.session.commit()

@@ -11,14 +11,7 @@ class Area(db.Model):
     description = db.Column(db.String(255), nullable=False, default="")
 
     professionals = db.relationship("Professional", back_populates="area")
-
-    DEFAULTS = [
-        ("Hair", "Cuts, blow-dry, coloring and hair treatments."),
-        ("Facial aesthetics", "Skin cleansing, hydration and eyebrow design."),
-        ("Nails", "Manicure, pedicure and nail art."),
-        ("Massage", "Relaxing, shaping and lymphatic drainage massages."),
-        ("Barber", "Haircuts, beard trims and hot towel shaves."),
-    ]
+    services = db.relationship("Service", back_populates="area", order_by="Service.name")
 
     @classmethod
     def all_sorted(cls):

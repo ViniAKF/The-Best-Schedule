@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_search.html" import booking_header %}
+
+{% block title %}Confirm booking · The Best Schedule{% endblock %}
+
+{% block content %}
+{{ booking_header(service, 3) }}
+
+<section class="panel panel-wide summary">
+  <h2>Review your booking</h2>
+  <dl>
+    <dt>Service</dt><dd>{{ service.name }}</dd>
+    <dt>Professional</dt><dd>{{ professional.name }} ({{ professional.job_title }})</dd>
+    <dt>When</dt><dd>{{ starts_at.strftime('%A, %B %d') }}, {{ starts_at.strftime('%H:%M') }} &ndash; {{ (starts_at + service.duration_min|minutes).strftime('%H:%M') }}</dd>
+    <dt>Price</dt><dd>{{ service.price_label }} <span class="muted">(paid at the salon)</span></dd>
+  </dl>
+  <form method="post">
+    <input type="hidden" name="service" value="{{ service.id }}">
+    <input type="hidden" name="professional" value="{{ professional.id }}">
+    <input type="hidden" name="slot" value="{{ starts_at.strftime('%Y-%m-%dT%H:%M') }}">
+    <button class="btn btn-primary btn-wide" type="submit">Confirm booking</button>
+  </form>
+  <p class="small center">You can cancel up to {{ config.CANCEL_NOTICE_HOURS }} hours before.</p>
+</section>
+{% endblock %}

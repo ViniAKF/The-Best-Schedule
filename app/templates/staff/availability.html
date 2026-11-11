@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Availability · The Best Schedule{% endblock %}
+
+{% block content %}
+<h1>Availability</h1>
+<p class="subtitle">Customers only see times that fit your working hours, services and days off.</p>
+
+<section class="section card">
+  <h2>Working hours</h2>
+  <p class="small muted">Use the second period for a split day, for example 09:00–12:00 and 13:00–18:00.</p>
+  <form method="post" action="{{ url_for('dashboard.save_hours') }}">
+    <table class="table hours">
+      <thead><tr><th>Day</th><th>Works</th><th>Period 1</th><th>Period 2 (optional)</th></tr></thead>
+      <tbody>
+        {% for name in weekdays %}
+          {% set day = loop.index0 %}
+          {% set periods = by_day[day] %}
+          <tr>
+            <td>{{ name }}</td>
+            <td><input type="checkbox" name="works_{{ day }}" aria-label="Works on {{ name }}" {% if periods %}checked{% endif %}></td>
+            {% for n in [1, 2] %}
+              {% set p = periods[n - 1] if periods|length >= n else None %}
+              <td>
+                <div class="time-pair">
+                <input type="time" name="start{{ n }}_{{ day }}" value="{{ p.start.strftime('%H:%M') if p else '' }}" step="900" aria-label="{{ name }} period {{ n }} start">
+                <span>to</span>
+                <input type="time" name="end{{ n }}_{{ day }}" value="{{ p.end.strftime('%H:%M') if p else '' }}" step="900" aria-label="{{ name }} period {{ n }} end">
+                </div>
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <button class="btn btn-primary" type="submit">Save hours</button>
+  </form>
+</section>
+
+<section class="section card">
+  <h2>Services I perform</h2>
+  <form method="post" action="{{ url_for('dashboard.save_services') }}">
+    {% for area, services in services_by_area.items() %}
+      <fieldset class="service-group">
+        <legend>{{ area.name }}</legend>
+        {% for s in services %}
+          <label class="checkbox">
+            <input type="checkbox" name="service_ids" value="{{ s.id }}" {% if s in profile.services %}checked{% endif %}>
+            {{ s.name }} <span class="muted">({{ s.duration_label }})</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">Save services</button>
+  </form>
+</section>
+
+<section class="section card">
+  <h2>Days off and blocked times</h2>
+  {% if blocks %}
+    <ul class="block-list">
+      {% for b in blocks %}
+        <li>
+          <span>
+            <strong>{{ b.starts_at.strftime('%a, %b %d') }}</strong>
+            {% if b.starts_at.time().strftime('%H:%M') == '00:00' and (b.ends_at - b.starts_at).days >= 1 %}
+              whole day
+            {% else %}
+              {{ b.starts_at.strftime('%H:%M') }}–{{ b.ends_at.strftime('%H:%M') }}
+            {% endif %}
+            {% if b.reason %}<span class="muted">· {{ b.reason }}</span>{% endif %}
+          </span>
+          <form method="post" action="{{ url_for('dashboard.delete_block', block_id=b.id) }}">
+            <button class="btn btn-outline btn-small" type="submit">Remove</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No blocked times.</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('dashboard.add_block') }}" class="inline-form">
+    <div class="field"><label for="day">Day</label><input id="day" type="date" name="day" min="{{ today.isoformat() }}" required></div>
+    <div class="field"><label for="start">From</label><input id="start" type="time" name="start" step="900"></div>
+    <div class="field"><label for="end">To</label><input id="end" type="time" name="end" step="900"></div>
+    <label class="checkbox"><input type="checkbox" name="whole_day"> Whole day</label>
+    <div class="field grow"><label for="reason">Reason (optional)</label><input id="reason" name="reason" maxlength="120" placeholder="Doctor, training..."></div>
+    <button class="btn btn-primary" type="submit">Block time</button>
+  </form>
+</section>
+{% endblock %}

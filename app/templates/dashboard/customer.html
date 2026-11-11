@@ -1,33 +1,28 @@
 {% extends "base.html" %}
-{% from "dashboard/_appointment.html" import row %}
+{% from "dashboard/_appointment.html" import day_groups with context %}
 
 {% block title %}My bookings · The Best Schedule{% endblock %}
 
-{% macro day_list(groups) %}
-  {% for day, items in groups %}
-    <ul class="appt-list">
-      <li class="appt-day">{{ day.strftime('%A, %b %d') }}</li>
-      {% for a in items %}{{ row(a, "professional") }}{% endfor %}
-    </ul>
-  {% endfor %}
-{% endmacro %}
-
 {% block content %}
-<h1>My bookings</h1>
+<div class="title-row">
+  <h1>My bookings</h1>
+  <a class="btn btn-primary" href="{{ url_for('booking.catalog') }}">New booking</a>
+</div>
 
 <section class="section">
   <h2>Upcoming</h2>
   {% if upcoming %}
-    {{ day_list(upcoming) }}
+    {{ day_groups(upcoming, "professional", request.path) }}
+    <p class="small muted">You can cancel up to {{ config.CANCEL_NOTICE_HOURS }} hours before. After that, please call the salon.</p>
   {% else %}
-    <p class="muted">You have no upcoming bookings. Online booking with the professional of your choice is coming in the next release.</p>
+    <p class="muted">You have no upcoming bookings. <a href="{{ url_for('booking.catalog') }}">Book a service</a>.</p>
   {% endif %}
 </section>
 
 {% if past %}
 <section class="section">
   <h2>History</h2>
-  {{ day_list(past) }}
+  {{ day_groups(past, "professional", request.path) }}
 </section>
 {% endif %}
 {% endblock %}

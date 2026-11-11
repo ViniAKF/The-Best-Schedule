@@ -4,9 +4,9 @@ from app.main import main_bp
 from app.models import Area, Professional
 
 STEPS = [
-    "Pick the area and the service you want.",
-    "Choose your professional and a free time slot.",
-    "Confirm the booking and get your confirmation.",
+    "Search or pick the service you want.",
+    "Choose your professional, or choose the time and see who is free.",
+    "Confirm. Your booking is confirmed on the spot, with a booking code.",
 ]
 
 
@@ -15,6 +15,6 @@ def index():
     return render_template(
         "main/index.html",
         areas=Area.all_sorted(),
-        team=Professional.bookable(),
+        team=sorted(Professional.bookable(), key=lambda p: (p.area.name, p.name)),
         steps=STEPS,
     )

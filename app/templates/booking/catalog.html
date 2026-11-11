@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_search.html" import search_bar, service_ticket %}
+
+{% block title %}Book a service · The Best Schedule{% endblock %}
+
+{% block content %}
+<h1>Book a service</h1>
+<p class="subtitle">Search for what you want or pick one of the tickets below.</p>
+
+{{ search_bar(query, area_id) }}
+
+<div class="chips">
+  <a class="chip{% if not area_id %} active{% endif %}" href="{{ url_for('booking.catalog', q=query or None) }}">All areas</a>
+  {% for area in areas %}
+    <a class="chip{% if area.id == area_id %} active{% endif %}" href="{{ url_for('booking.catalog', area=area.id, q=query or None) }}">{{ area.name }}</a>
+  {% endfor %}
+</div>
+
+{% if query and (browse_all or not groups) %}
+  <div class="alert alert-error">
+    Sorry, we don't offer "{{ query }}"{% if area_id %} in this area{% endif %}.
+    {% if did_you_mean %}Did you mean <a href="{{ url_for('booking.catalog', q=did_you_mean) }}">{{ did_you_mean }}</a>?{% endif %}
+  </div>
+  {% if suggestions %}
+    <h2>You might like</h2>
+    <div class="tickets">
+      {% for service in suggestions %}{{ service_ticket(service) }}{% endfor %}
+    </div>
+  {% endif %}
+  {% if browse_all %}
+    <p>Here is everything we offer{% if area_id %} in this area{% endif %}:</p>
+  {% else %}
+    <p><a href="{{ url_for('booking.catalog') }}">See all services</a></p>
+  {% endif %}
+{% endif %}
+
+{% for area, services in groups.items() %}
+  <section class="section">
+    <h2>{{ area.name }}</h2>
+    <div class="tickets">
+      {% for service in services %}{{ service_ticket(service) }}{% endfor %}
+    </div>
+  </section>
+{% endfor %}
+{% endblock %}

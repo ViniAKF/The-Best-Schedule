@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_form.html" import field %}
+
+{% block title %}{{ "Edit" if service else "New" }} service · The Best Schedule{% endblock %}
+
+{% block content %}
+<section class="panel panel-wide">
+  <a class="small" href="{{ url_for('admin.services') }}">&larr; Services</a>
+  <h1>{{ "Edit " ~ service.name if service else "New service" }}</h1>
+
+  <form method="post" class="form" novalidate>
+    {{ field("name", "Name", form, errors) }}
+
+    <div class="field{% if errors.get('area_id') %} has-error{% endif %}">
+      <label for="area_id">Area</label>
+      <select id="area_id" name="area_id" required>
+        <option value="">Choose…</option>
+        {% for area in areas %}
+          <option value="{{ area.id }}" {% if form.get('area_id')|string == area.id|string %}selected{% endif %}>{{ area.name }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.get('area_id') %}<p class="field-error">{{ errors['area_id'] }}</p>{% endif %}
+    </div>
+
+    {{ field("duration_min", "Duration (minutes)", form, errors, type="number") }}
+    {{ field("price", "Price (R$)", form, errors, placeholder="50.00") }}
+    {{ field("description", "Description", form, errors, required=False) }}
+    {{ field("keywords", "Search keywords (optional)", form, errors, required=False, placeholder="corte cabelo haircut") }}
+
+    <label class="checkbox"><input type="checkbox" name="active" {% if form.get('active') %}checked{% endif %}> Offered to customers</label>
+
+    <button class="btn btn-primary btn-wide" type="submit">Save</button>
+  </form>
+</section>
+{% endblock %}

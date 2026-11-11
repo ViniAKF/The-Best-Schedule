@@ -1,11 +1,16 @@
 {% extends "base.html" %}
-{% from "dashboard/_appointment.html" import row %}
+{% from "dashboard/_appointment.html" import day_groups with context %}
 
 {% block title %}My schedule · The Best Schedule{% endblock %}
 
 {% block content %}
-<h1>My schedule</h1>
-<p class="subtitle">{{ profile.job_title }}{% if profile.job_title|lower != profile.area.name|lower %} &middot; {{ profile.area.name }}{% endif %}</p>
+<div class="title-row">
+  <div>
+    <h1>My schedule</h1>
+    <p class="subtitle">{{ profile.job_title }}{% if profile.job_title|lower != profile.area.name|lower %} &middot; {{ profile.area.name }}{% endif %}</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('dashboard.availability') }}">Hours, services and days off</a>
+</div>
 
 {% if not profile.approved %}
   <div class="alert alert-info">
@@ -13,16 +18,20 @@
     Customers will be able to choose you once it is approved.
   </div>
 {% endif %}
+{% if not profile.working_hours or not profile.services %}
+  <div class="alert alert-error">
+    Customers cannot book you until you set your
+    {% if not profile.working_hours %}working hours{% endif %}{% if not profile.working_hours and not profile.services %} and {% endif %}{% if not profile.services %}services{% endif %}.
+    <a href="{{ url_for('dashboard.availability') }}">Set them now</a>.
+  </div>
+{% endif %}
 
 <section class="section">
-  <h2>Upcoming customers</h2>
-  {% for day, items in schedule %}
-    <ul class="appt-list">
-      <li class="appt-day">{{ day.strftime('%A, %b %d') }}</li>
-      {% for a in items %}{{ row(a, "customer") }}{% endfor %}
-    </ul>
+  <h2>Customers booked</h2>
+  {% if schedule %}
+    {{ day_groups(schedule, "customer", request.path) }}
   {% else %}
     <p class="muted">No customers booked yet.</p>
-  {% endfor %}
+  {% endif %}
 </section>
 {% endblock %}
