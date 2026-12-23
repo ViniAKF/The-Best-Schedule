@@ -1,8 +1,31 @@
+{% macro actions(a, back, small=True) %}
+  {% if can_complete(a, current_user) %}
+    <form method="post" action="{{ url_for('dashboard.complete_appointment', appointment_id=a.id) }}">
+      <input type="hidden" name="back" value="{{ back }}">
+      <button class="btn btn-primary{% if small %} btn-small{% endif %}" type="submit">Mark done</button>
+    </form>
+  {% endif %}
+  {% if can_mark_no_show(a, current_user) %}
+    <form method="post" action="{{ url_for('dashboard.no_show_appointment', appointment_id=a.id) }}"
+          onsubmit="return confirm('Mark {{ a.customer.first_name }} as absent?');">
+      <input type="hidden" name="back" value="{{ back }}">
+      <button class="btn btn-outline{% if small %} btn-small{% endif %}" type="submit">No-show</button>
+    </form>
+  {% endif %}
+  {% if can_cancel(a, current_user) %}
+    <form method="post" action="{{ url_for('dashboard.cancel_appointment', appointment_id=a.id) }}"
+          onsubmit="return confirm('Cancel this booking?');">
+      <input type="hidden" name="back" value="{{ back }}">
+      <button class="btn btn-outline{% if small %} btn-small{% endif %}" type="submit">Cancel</button>
+    </form>
+  {% endif %}
+{% endmacro %}
+
 {% macro row(a, show, back) %}
   <li class="appt appt-{{ a.status }}">
     <span class="appt-time">{{ a.starts_at.strftime('%H:%M') }}–{{ a.ends_at.strftime('%H:%M') }}</span>
     <span class="appt-main">
-      <strong>{{ a.service.name }}</strong>
+      <a class="appt-link" href="{{ url_for('dashboard.appointment_detail', appointment_id=a.id) }}"><strong>{{ a.service.name }}</strong></a>
       {% if show == "customer" %}
         with {{ a.customer.name }}{% if a.customer.phone %} &middot; {{ a.customer.phone }}{% endif %}
       {% elif show == "both" %}
@@ -10,22 +33,10 @@
       {% else %}
         with {{ a.professional.name }} ({{ a.professional.job_title }})
       {% endif %}
-      <span class="appt-extra">{{ a.price|money }} &middot; code {{ a.code }}</span>
+      <span class="appt-extra">{{ a.price|money }} &middot; code {{ a.code }}{% if a.booked_by_staff %} &middot; booked at the salon{% endif %}</span>
     </span>
-    <span class="status status-{{ a.status }}">{{ a.status }}</span>
-    {% if can_complete(a, current_user) %}
-      <form method="post" action="{{ url_for('dashboard.complete_appointment', appointment_id=a.id) }}">
-        <input type="hidden" name="back" value="{{ back }}">
-        <button class="btn btn-primary btn-small" type="submit">Mark done</button>
-      </form>
-    {% endif %}
-    {% if can_cancel(a, current_user) %}
-      <form method="post" action="{{ url_for('dashboard.cancel_appointment', appointment_id=a.id) }}"
-            onsubmit="return confirm('Cancel this booking?');">
-        <input type="hidden" name="back" value="{{ back }}">
-        <button class="btn btn-outline btn-small" type="submit">Cancel</button>
-      </form>
-    {% endif %}
+    <span class="status status-{{ a.status }}">{{ a.status_label }}</span>
+    {{ actions(a, back) }}
   </li>
 {% endmacro %}
 

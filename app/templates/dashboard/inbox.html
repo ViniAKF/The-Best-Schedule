@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications · The Best Schedule{% endblock %}
+
+{% block content %}
+<h1>Notifications</h1>
+<p class="subtitle">Booking confirmations, changes and reminders.{% if config.MAIL_SERVER %} They are also sent to {{ current_user.email }}.{% endif %}</p>
+
+{% if items %}
+  <ul class="inbox">
+    {% for n in items %}
+      <li class="inbox-item{% if n.id in unread_ids %} unread{% endif %}">
+        <div class="inbox-head">
+          <strong>{{ n.subject }}</strong>
+          <span class="muted small">{{ n.created_at.strftime('%b %d, %H:%M') }} UTC</span>
+        </div>
+        <p>{{ n.body }}</p>
+        {% if n.appointment %}<a class="small" href="{{ url_for('dashboard.appointment_detail', appointment_id=n.appointment.id) }}">See booking {{ n.appointment.code }}</a>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted">No notifications yet.</p>
+{% endif %}
+{% endblock %}

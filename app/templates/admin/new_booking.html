@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}New booking · The Best Schedule{% endblock %}
+
+{% block content %}
+<h1>New booking at the salon</h1>
+<p class="subtitle">For customers who call or walk in. You can book for right now; the 1-hour notice only applies online.</p>
+
+<form method="get" class="inline-form card">
+  <div class="field">
+    <label for="service">Service</label>
+    <select id="service" name="service" onchange="this.form.professional.value=''; this.form.day.value=''; this.form.submit()">
+      <option value="">Choose…</option>
+      {% for s in services %}
+        <option value="{{ s.id }}" {% if service and s.id == service.id %}selected{% endif %}>{{ s.area.name }} &middot; {{ s.name }} ({{ s.duration_label }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="professional">Professional</label>
+    <select id="professional" name="professional" onchange="this.form.day.value=''; this.form.submit()" {% if not professionals %}disabled{% endif %}>
+      <option value="">Choose…</option>
+      {% for p in professionals %}
+        <option value="{{ p.id }}" {% if professional and p.id == professional.id %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="day">Day</label>
+    <select id="day" name="day" onchange="this.form.submit()">
+      {% for d in days %}
+        <option value="{{ d.isoformat() }}" {% if d == day %}selected{% endif %}>{{ d.strftime('%a, %b %d') }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <noscript><button class="btn btn-primary" type="submit">Show times</button></noscript>
+</form>
+
+{% if professional %}
+  <h2>Free times with {{ professional.name }} on {{ day.strftime('%A, %b %d') }}</h2>
+  {% if slots %}
+    <div class="chips">
+      {% for slot in slots %}
+        <a class="chip chip-time" href="{{ url_for('admin.confirm_new_booking', service=service.id, professional=professional.id, slot=slot.strftime('%Y-%m-%dT%H:%M')) }}">{{ slot.strftime('%H:%M') }}</a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No free time on this day. Try another day.</p>
+  {% endif %}
+{% elif service and not professionals %}
+  <p class="muted">No professional offers this service right now.</p>
+{% endif %}
+{% endblock %}

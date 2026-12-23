@@ -14,7 +14,9 @@
         {% if current_user.is_admin %}
           <a href="{{ url_for('admin.overview') }}">Admin</a>
           <a href="{{ url_for('admin.bookings') }}">Bookings</a>
+          <a href="{{ url_for('admin.new_booking') }}">New booking</a>
           <a href="{{ url_for('admin.services') }}">Services</a>
+          <a href="{{ url_for('admin.reports') }}">Reports</a>
         {% elif current_user.is_professional %}
           <a href="{{ url_for('dashboard.staff') }}">My schedule</a>
           <a href="{{ url_for('dashboard.availability') }}">Availability</a>
@@ -22,6 +24,7 @@
           <a href="{{ url_for('booking.catalog') }}">Book</a>
           <a href="{{ url_for('dashboard.customer') }}">My bookings</a>
         {% endif %}
+        <a class="bell" href="{{ url_for('dashboard.inbox') }}" title="Notifications">Inbox{% if current_user.unread_count %} <span class="badge">{{ current_user.unread_count }}</span>{% endif %}</a>
         <span class="greeting">
           Hi, {{ current_user.first_name }}
           {% if not current_user.is_customer %}<small class="tag">{{ current_user.role }}</small>{% endif %}

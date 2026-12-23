@@ -1,4 +1,4 @@
-"""Booking rules: free time slots, conflicts, booking, cancelling and completing.
+"""Booking rules: free time slots, conflicts, booking and every status change.
 
 Every rule lives here so the web pages and the tests use exactly the same logic.
 """
@@ -6,8 +6,9 @@ from datetime import date, datetime, timedelta
 
 from flask import current_app
 
+from app import notifications
 from app.extensions import db
-from app.models import Appointment, TimeBlock
+from app.models import Appointment, StatusChange, TimeBlock
 from app.models._time import utcnow
 
 
@@ -54,16 +55,22 @@ def _busy_intervals(professional, day_start, day_end):
     return [tuple(row) for row in appointments + blocks]
 
 
-def _earliest_start():
+def _earliest_start(staff=False):
+    """Customers need MIN_NOTICE_MINUTES; the salon itself can book a walk-in for right now."""
+    if staff:
+        return now()
     return now() + timedelta(minutes=_setting("MIN_NOTICE_MINUTES"))
 
 
-def _within_window(starts_at):
-    return _earliest_start() <= starts_at and starts_at.date() <= bookable_days()[-1]
+def _within_window(starts_at, staff=False):
+    return _earliest_start(staff) <= starts_at and starts_at.date() <= bookable_days()[-1]
 
 
-def free_slots(professional, service, day):
-    """Start times on `day` when `professional` can do `service`."""
+def free_slots(professional, service, day, staff=False):
+    """Start times on `day` when `professional` can do `service`.
+
+    `staff=True` is used when the admin books on behalf of a customer (no minimum notice).
+    """
     if not professional.is_bookable or not professional.offers(service) or not service.active:
         return []
 
@@ -80,7 +87,7 @@ def free_slots(professional, service, day):
         period_end = datetime.combine(day, period.end)
         while start + duration <= period_end:
             end = start + duration
-            if _within_window(start) and not any(_overlaps(start, end, b, e) for b, e in busy):
+            if _within_window(start, staff) and not any(_overlaps(start, end, b, e) for b, e in busy):
                 slots.append(start)
             start += step
     return sorted(set(slots))
@@ -107,21 +114,27 @@ def days_with_slots(service, professional=None, limit=None):
     return days
 
 
-def check_slot(customer, professional, service, starts_at):
-    """Raise BookingError if this booking is not allowed."""
+def check_slot(customer, professional, service, starts_at, by=None):
+    """Raise BookingError if this booking is not allowed.
+
+    `by` is who is making the booking; when it is an admin, the minimum notice does not apply.
+    """
+    staff = by is not None and by.is_admin
     if customer is None or not customer.is_customer:
         raise BookingError("Only customer accounts can book.")
+    if by is not None and not staff and by.id != customer.id:
+        raise BookingError("You can only book for yourself.")
     if not service.active:
         raise BookingError("This service is not available anymore.")
     if not professional.is_bookable:
         raise BookingError("This professional is not taking bookings.")
     if not professional.offers(service):
         raise BookingError(f"{professional.name} does not offer {service.name}.")
-    if starts_at < _earliest_start():
+    if starts_at < _earliest_start(staff):
         raise BookingError("This time has already passed or is too close. Please choose a later time.")
     if starts_at.date() > bookable_days()[-1]:
         raise BookingError("This date is too far ahead.")
-    if starts_at not in free_slots(professional, service, starts_at.date()):
+    if starts_at not in free_slots(professional, service, starts_at.date(), staff=staff):
         raise BookingError("Sorry, this time is no longer free. Please choose another one.")
 
     ends_at = starts_at + timedelta(minutes=service.duration_min)
@@ -134,12 +147,27 @@ def check_slot(customer, professional, service, starts_at):
         )
     ).first()
     if clash:
-        raise BookingError("You already have another booking at this time.")
+        who = "You already have" if not staff else f"{customer.name} already has"
+        raise BookingError(f"{who} another booking at this time.")
 
 
-def book(customer, professional, service, starts_at):
-    """Create a confirmed appointment after checking every rule."""
-    check_slot(customer, professional, service, starts_at)
+def _record(appointment, new_status, user, note=""):
+    """Change the status and keep a line in the appointment's history."""
+    appointment.history.append(
+        StatusChange(
+            from_status=appointment.status if appointment.id else None,
+            to_status=new_status,
+            changed_by=user,
+            note=note[:255],
+        )
+    )
+    appointment.status = new_status
+
+
+def book(customer, professional, service, starts_at, by=None, notes=""):
+    """Create a confirmed appointment after checking every rule, and notify both sides."""
+    by = by or customer
+    check_slot(customer, professional, service, starts_at, by=by)
     appointment = Appointment(
         customer=customer,
         professional=professional,
@@ -147,51 +175,92 @@ def book(customer, professional, service, starts_at):
         starts_at=starts_at,
         ends_at=starts_at + timedelta(minutes=service.duration_min),
         price=service.price,
-        status=Appointment.STATUS_CONFIRMED,
+        notes=notes[:255],
+        created_by=by,
     )
+    note = "Booked online" if by.id == customer.id else f"Booked at the salon by {by.name}"
+    _record(appointment, Appointment.STATUS_CONFIRMED, by, note)
     db.session.add(appointment)
+    db.session.flush()
+    notifications.booking_confirmed(appointment)
     db.session.commit()
     return appointment
 
 
+def _is_staff_for(appointment, user):
+    """Admin, or the professional who does this appointment."""
+    return user.is_admin or (
+        user.is_professional and user.professional is not None
+        and appointment.professional_id == user.professional.id
+    )
+
+
 def can_cancel(appointment, user):
-    if not appointment.is_active or user is None:
+    if not appointment.is_active or user is None or not user.is_authenticated:
         return False
-    if user.is_admin:
+    if _is_staff_for(appointment, user):
         return True
-    if user.is_professional:
-        return user.professional is not None and appointment.professional_id == user.professional.id
     if appointment.customer_id != user.id:
         return False
     return appointment.starts_at - now() >= timedelta(hours=_setting("CANCEL_NOTICE_HOURS"))
 
 
-def cancel(appointment, user):
+def cancel(appointment, user, reason=""):
     if not can_cancel(appointment, user):
         if user is not None and appointment.customer_id == user.id and appointment.is_active:
             hours = _setting("CANCEL_NOTICE_HOURS")
             raise BookingError(f"Bookings can only be cancelled up to {hours} hours before. Please call the salon.")
         raise BookingError("You cannot cancel this booking.")
-    appointment.status = Appointment.STATUS_CANCELLED
+    _record(appointment, Appointment.STATUS_CANCELLED, user, reason or f"Cancelled by {user.name}")
     appointment.cancelled_at = utcnow()
+    notifications.booking_cancelled(appointment, user)
     db.session.commit()
 
 
 def can_complete(appointment, user):
-    if appointment.status != Appointment.STATUS_CONFIRMED or user is None:
+    """Done and no-show can be set once the appointment has started, by the staff."""
+    if appointment.status != Appointment.STATUS_CONFIRMED or user is None or not user.is_authenticated:
         return False
     if appointment.starts_at > now():
         return False
-    return user.is_admin or (
-        user.is_professional and user.professional and appointment.professional_id == user.professional.id
-    )
+    return _is_staff_for(appointment, user)
+
+
+can_mark_no_show = can_complete
 
 
 def complete(appointment, user):
     if not can_complete(appointment, user):
         raise BookingError("This booking cannot be marked as done.")
-    appointment.status = Appointment.STATUS_COMPLETED
+    _record(appointment, Appointment.STATUS_COMPLETED, user, f"Marked as done by {user.name}")
     db.session.commit()
+
+
+def mark_no_show(appointment, user):
+    if not can_mark_no_show(appointment, user):
+        raise BookingError("This booking cannot be marked as a no-show.")
+    _record(appointment, Appointment.STATUS_NO_SHOW, user, f"Customer did not come (marked by {user.name})")
+    notifications.no_show(appointment)
+    db.session.commit()
+
+
+def send_reminders():
+    """Remind customers of tomorrow's bookings. Safe to run many times: each booking is reminded once."""
+    tomorrow = now().date() + timedelta(days=1)
+    start = datetime.combine(tomorrow, datetime.min.time())
+    due = db.session.execute(
+        db.select(Appointment).where(
+            Appointment.status == Appointment.STATUS_CONFIRMED,
+            Appointment.reminder_sent_at.is_(None),
+            Appointment.starts_at >= start,
+            Appointment.starts_at < start + timedelta(days=1),
+        )
+    ).scalars().all()
+    for appointment in due:
+        notifications.reminder(appointment)
+        appointment.reminder_sent_at = utcnow()
+    db.session.commit()
+    return len(due)
 
 
 def parse_slot(value):

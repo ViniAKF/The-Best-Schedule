@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Reports · The Best Schedule{% endblock %}
+
+{% block content %}
+<div class="title-row">
+  <h1>Reports</h1>
+  <a class="btn btn-outline" href="{{ url_for('admin.reports_csv', start=start.isoformat(), end=end.isoformat()) }}">Download CSV</a>
+</div>
+
+<form method="get" class="day-nav">
+  <label>From <input type="date" name="start" value="{{ start.isoformat() }}"></label>
+  <label>To <input type="date" name="end" value="{{ end.isoformat() }}"></label>
+  <button class="btn btn-primary btn-small" type="submit">Update</button>
+</form>
+
+<div class="grid stats">
+  <div class="card stat"><strong>{{ r.total }}</strong><span>bookings</span></div>
+  <div class="card stat"><strong>{{ r.revenue_done|money }}</strong><span>revenue from done services</span></div>
+  <div class="card stat"><strong>{{ r.revenue_expected|money }}</strong><span>still to happen (confirmed)</span></div>
+  <div class="card stat"><strong>{{ r.cancel_rate }}%</strong><span>cancelled</span></div>
+  <div class="card stat"><strong>{{ r.no_show_rate }}%</strong><span>no-shows</span></div>
+  <div class="card stat"><strong>{{ r.online }} / {{ r.at_salon }}</strong><span>online / at the salon</span></div>
+</div>
+
+<section class="section">
+  <h2>By status</h2>
+  <div class="chips">
+    {% for status, count in r.status.items() %}
+      <span class="status status-{{ status }} status-big">{{ status|replace('_', '-') }}: {{ count }}</span>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid grid-2">
+  <section class="section card">
+    <h2>Most booked services</h2>
+    {% for service, v in r.top_services %}
+      <div class="bar-row">
+        <span class="bar-label">{{ service.name }}</span>
+        <span class="bar"><span style="width: {{ (100 * v.count / r.max_service)|round|int if r.max_service else 0 }}%"></span></span>
+        <span class="bar-value">{{ v.count }}</span>
+      </div>
+    {% else %}
+      <p class="muted">No bookings in this period.</p>
+    {% endfor %}
+  </section>
+
+  <section class="section card">
+    <h2>Busiest weekdays</h2>
+    {% for name, count in r.by_weekday %}
+      <div class="bar-row">
+        <span class="bar-label">{{ name }}</span>
+        <span class="bar"><span style="width: {{ (100 * count / r.max_weekday)|round|int if r.max_weekday else 0 }}%"></span></span>
+        <span class="bar-value">{{ count }}</span>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="section">
+  <h2>Team</h2>
+  <table class="table">
+    <thead><tr><th>Professional</th><th>Bookings</th><th>Done</th><th>No-shows</th><th>Revenue</th><th>Occupancy</th></tr></thead>
+    <tbody>
+      {% for row in r.team %}
+        <tr>
+          <td>{{ row.professional.name }}<br><span class="muted small">{{ row.professional.job_title }}</span></td>
+          <td>{{ row.bookings }}</td>
+          <td>{{ row.completed }}</td>
+          <td>{{ row.no_show }}</td>
+          <td>{{ row.revenue|money }}</td>
+          <td><span class="bar small-bar"><span style="width: {{ [row.occupancy, 100]|min }}%"></span></span> {{ row.occupancy }}%</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted">Occupancy is the booked time divided by the working hours in the period.</p>
+</section>
+{% endblock %}

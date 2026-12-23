@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "dashboard/_appointment.html" import actions with context %}
+
+{% block title %}Booking {{ a.code }} · The Best Schedule{% endblock %}
+
+{% block content %}
+<a class="small" href="{{ url_for('dashboard.home') }}">&larr; Back</a>
+<div class="title-row">
+  <div>
+    <h1>{{ a.service.name }}</h1>
+    <p class="subtitle">Booking <span class="code">{{ a.code }}</span></p>
+  </div>
+  <span class="status status-{{ a.status }} status-big">{{ a.status_label }}</span>
+</div>
+
+<div class="grid grid-2 detail">
+  <section class="card summary">
+    <dl>
+      <dt>When</dt><dd>{{ a.starts_at.strftime('%A, %B %d') }}, {{ a.starts_at.strftime('%H:%M') }}&ndash;{{ a.ends_at.strftime('%H:%M') }}</dd>
+      <dt>Professional</dt><dd>{{ a.professional.name }} ({{ a.professional.job_title }})</dd>
+      <dt>Customer</dt><dd>{{ a.customer.name }}{% if a.customer.phone and not current_user.is_customer %} &middot; {{ a.customer.phone }}{% endif %}</dd>
+      <dt>Price</dt><dd>{{ a.price|money }}</dd>
+      {% if a.notes %}<dt>Notes</dt><dd>{{ a.notes }}</dd>{% endif %}
+    </dl>
+    <div class="actions wrap">
+      {{ actions(a, request.path, small=False) }}
+      {% if a.is_active %}
+        <a class="btn btn-outline" href="{{ url_for('dashboard.appointment_calendar', appointment_id=a.id) }}">Add to calendar</a>
+        {% if current_user.is_customer %}
+          <a class="btn btn-outline" href="{{ whatsapp_link(text=booking_message(a)) }}" target="_blank" rel="noopener">Share on WhatsApp</a>
+        {% elif a.customer.phone %}
+          <a class="btn btn-outline" href="{{ whatsapp_link(a.customer.phone, 'Hi ' ~ a.customer.first_name ~ '! ' ~ booking_message(a)) }}" target="_blank" rel="noopener">WhatsApp customer</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <ol class="timeline">
+      {% for change in a.history %}
+        <li>
+          <span class="status status-{{ change.to_status }}">{{ change.to_label }}</span>
+          <span>{{ change.note }}</span>
+          <span class="muted small">{{ change.changed_at.strftime('%b %d, %H:%M') }} UTC</span>
+        </li>
+      {% else %}
+        <li class="muted">No history recorded.</li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+{% endblock %}

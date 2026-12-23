@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm booking · The Best Schedule{% endblock %}
+
+{% block content %}
+<section class="panel panel-wide summary">
+  <a class="small" href="{{ url_for('admin.new_booking', service=service.id, professional=professional.id, day=starts_at.date().isoformat()) }}">&larr; Change time</a>
+  <h1>Who is the customer?</h1>
+  <dl>
+    <dt>Service</dt><dd>{{ service.name }} ({{ service.price_label }})</dd>
+    <dt>Professional</dt><dd>{{ professional.name }}</dd>
+    <dt>When</dt><dd>{{ starts_at.strftime('%A, %B %d') }}, {{ starts_at.strftime('%H:%M') }}&ndash;{{ (starts_at + service.duration_min|minutes).strftime('%H:%M') }}</dd>
+  </dl>
+
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+  <form method="post" class="form">
+    <input type="hidden" name="service" value="{{ service.id }}">
+    <input type="hidden" name="professional" value="{{ professional.id }}">
+    <input type="hidden" name="slot" value="{{ starts_at.strftime('%Y-%m-%dT%H:%M') }}">
+
+    <div class="field">
+      <label for="customer_id">Existing customer</label>
+      <select id="customer_id" name="customer_id">
+        <option value="">New customer (fill in below)</option>
+        {% for c in customers %}
+          <option value="{{ c.id }}" {% if form.get('customer_id') == c.id|string %}selected{% endif %}>{{ c.name }}{% if c.phone %} &middot; {{ c.phone }}{% endif %}{% if c.has_real_email %} &middot; {{ c.email }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <fieldset class="service-group">
+      <legend>New customer</legend>
+      <div class="field"><label for="name">Name</label><input id="name" name="name" value="{{ form.get('name', '') }}"></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" value="{{ form.get('phone', '') }}" placeholder="(11) 99999-0000"></div>
+      <div class="field"><label for="email">Email (optional)</label><input id="email" name="email" type="email" value="{{ form.get('email', '') }}"></div>
+    </fieldset>
+
+    <div class="field"><label for="notes">Notes (optional)</label><input id="notes" name="notes" maxlength="255" value="{{ form.get('notes', '') }}" placeholder="e.g. booked by phone"></div>
+
+    <button class="btn btn-primary btn-wide" type="submit">Confirm booking</button>
+  </form>
+</section>
+{% endblock %}

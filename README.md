@@ -10,7 +10,18 @@ The goal is to replace manual booking (WhatsApp and phone calls) with a system w
 
 **Sprint 2:** customer and staff sign-up, roles (customer, professional, admin), staff approval, role dashboards.
 
-**Sprint 3 (this version): services, schedules and booking**
+**Sprint 3:** services, schedules and booking (details below).
+
+**Sprint 4 (this version): expansion and integration**
+- **Booking history:** every status change (booked, cancelled, done, no-show) is saved with who made it, when and why, and shown on each booking's page.
+- **No-shows:** the professional or the admin can mark a customer as absent once the appointment has started. It counts in the reports.
+- **Automatic messages:** confirmations go to the customer and the professional, cancellations to the other side, staff approval to the new employee, and a reminder the day before (`flask --app app send-reminders`, run once a day). Everything appears in the user's **Inbox**, and is also emailed when an SMTP server is configured.
+- **Calendar and WhatsApp:** each booking can be downloaded as an `.ics` file (Google Calendar, Outlook, phone) and shared on WhatsApp. Staff get a WhatsApp button to message the customer.
+- **Bookings at the salon:** the admin books for customers who call or walk in (`/admin/bookings/new`), for an existing customer or a new one with just name and phone. The 1-hour online notice does not apply here.
+- **Reports** (`/admin/reports`): bookings, revenue, cancellation and no-show rates, most booked services, busiest weekdays and each professional's occupancy for any period, plus a CSV download.
+- **JSON API** (`/api/...`) with the same rules as the site, ready for a mobile app. See [API](#json-api) below.
+
+**Sprint 3 details**
 - **Services catalog:** 25 services in 5 areas (Hair, Barber, Nails, Facial aesthetics, Massage), each with duration and price. The admin adds, edits and deactivates services at `/admin/services`.
 - **Search:** customers type what they want ("haircut", "corte", "unhas", "massagem"...). It ignores accents and capital letters, understands Portuguese terms and plurals, and fixes small typos ("masage" → *Did you mean massage?*). When the salon does not offer something, it says so and shows related services or the full menu.
 - **Two ways to book:**
@@ -65,13 +76,13 @@ flask --app app run --debug
 
 Open http://127.0.0.1:5000. Tables are created automatically on the first run and the database lives in `instance/the_best_schedule.db`.
 
-> **Upgrading from an earlier version?** The tables changed, so recreate the database once with
+> **Upgrading from an earlier version?** The tables changed again in Sprint 4, so recreate the database once with
 > `flask --app app seed --demo --reset` (it asks for confirmation and deletes all existing data).
 
 ### The seed command
 
 - `flask --app app seed` creates the areas, the services catalog and the admin account. Running it again is safe.
-- `flask --app app seed --demo` also creates six professionals with working hours, two customers and a few bookings on the next working day.
+- `flask --app app seed --demo` also creates six professionals with working hours, two customers, four weeks of past bookings (for the reports) and a few bookings on the next working day.
 - `flask --app app seed --reset` deletes everything and starts over (asks first).
 
 | Role | Email | Password |
@@ -88,13 +99,31 @@ The demo accounts are only created with `--demo`. Admin credentials can be chang
 
 The app uses the computer's local time for the schedule.
 
+### Reminders
+
+`flask --app app send-reminders` notifies every customer with a confirmed booking tomorrow. Each booking is reminded only once, so it is safe to schedule it daily (Windows Task Scheduler or `cron`).
+
+### Email (optional)
+
+Without configuration, messages only go to the in-app inbox. To also send emails, set:
+
+| Variable | Example |
+|---|---|
+| `TBS_MAIL_SERVER` | `smtp.gmail.com` |
+| `TBS_MAIL_PORT` | `587` |
+| `TBS_MAIL_USE_TLS` | `1` |
+| `TBS_MAIL_USERNAME` / `TBS_MAIL_PASSWORD` | your SMTP login (for Gmail, an app password) |
+| `TBS_MAIL_SENDER` | `The Best Schedule <you@gmail.com>` |
+
+If the mail server fails, the booking still works and the message stays in the inbox.
+
 ### Tests
 
 ```bash
 pytest
 ```
 
-68 tests cover sign-up, access control, free slots, conflicts, cancellation, search, the booking pages, staff availability and the admin pages. They run on a frozen clock, so they give the same result on any day.
+101 tests cover sign-up, access control, free slots, conflicts, cancellation, search, the booking pages, staff availability, the admin pages, history, notifications (with a fake mail server), reminders, walk-in bookings, reports and the API. They run on a frozen clock, so they give the same result on any day.
 
 ## Environment variables
 
@@ -123,12 +152,45 @@ pytest
 | GET | `/dashboard/staff` | My schedule | professional |
 | GET | `/dashboard/staff/availability` | Hours, services, days off | professional |
 | POST | `/dashboard/staff/hours` · `/services` · `/blocks` · `/blocks/<id>/delete` | Save availability | professional |
-| POST | `/dashboard/appointments/<id>/cancel` · `/complete` | Cancel / mark done | owner, staff or admin |
+| GET | `/dashboard/appointments/<id>` | Booking details and history | customer, professional or admin involved |
+| GET | `/dashboard/appointments/<id>/calendar.ics` | Calendar file | same |
+| POST | `/dashboard/appointments/<id>/cancel` · `/complete` · `/no-show` | Cancel / mark done / no-show | owner, staff or admin |
+| GET | `/dashboard/notifications` | Inbox | logged in |
 | GET | `/admin/` | Overview and staff approvals | admin |
 | GET | `/admin/bookings?day=` | All bookings of a day | admin |
+| GET, POST | `/admin/bookings/new` · `/admin/bookings/new/confirm` | Book for a walk-in or phone customer | admin |
+| GET | `/admin/reports?start=&end=` · `/admin/reports/bookings.csv` | Reports and CSV | admin |
 | GET | `/admin/services` | Services catalog | admin |
 | GET, POST | `/admin/services/new` · `/admin/services/<id>/edit` | Create / edit service | admin |
 | POST | `/admin/staff/<id>/approve` · `/reject` | Staff approval | admin |
+
+## JSON API
+
+All answers are JSON. Errors look like `{"error": "message", "status": 409}`. The API uses the same login session (cookie) as the site, so log in first with `/api/auth/login`.
+
+| Method | Route | Body / query | Access |
+|---|---|---|---|
+| POST | `/api/auth/register` | `{"name", "email", "password", "phone"}` | public |
+| POST | `/api/auth/login` · `/api/auth/logout` | `{"email", "password"}` | public / logged in |
+| GET | `/api/me` | | logged in |
+| GET | `/api/areas` | | public |
+| GET | `/api/services` | `?q=corte&area_id=1` (search, with suggestions) | public |
+| GET | `/api/professionals` | `?service_id=1` | public |
+| GET | `/api/professionals/<id>/slots` | `?service_id=1&date=2026-12-01` | public |
+| GET | `/api/slots` | `?service_id=1&date=2026-12-01` (who is free at each time) | public |
+| GET | `/api/appointments` | `?date=2026-12-01` (own bookings, own schedule, or all for admin) | logged in |
+| POST | `/api/appointments` | `{"service_id", "professional_id", "starts_at": "2026-12-01T10:00"}` | customer |
+| GET | `/api/appointments/<id>` | | people involved |
+| PATCH | `/api/appointments/<id>/cancel` | `{"reason": "..."}` | people involved |
+| PATCH | `/api/appointments/<id>/status` | `{"status": "completed" \| "no_show"}` | professional or admin |
+
+Example with `curl`:
+
+```bash
+curl -c cookies.txt -H "Content-Type: application/json" \
+     -d '{"email": "julia@example.com", "password": "customer123"}' http://127.0.0.1:5000/api/auth/login
+curl -b cookies.txt "http://127.0.0.1:5000/api/slots?service_id=7&date=2026-12-01"
+```
 
 ## Project structure
 
@@ -138,18 +200,23 @@ the-best-schedule/
 │   ├── __init__.py      # create_app
 │   ├── access.py        # role_required decorator
 │   ├── catalog_data.py  # starting services, default hours, demo team
-│   ├── commands.py      # `flask seed`
+│   ├── commands.py      # `flask seed`, `flask send-reminders`
 │   ├── formatting.py    # R$ prices and template filters
+│   ├── integrations.py  # calendar files and WhatsApp links
+│   ├── notifications.py # inbox messages and emails
+│   ├── reports.py       # numbers for the reports page
 │   ├── scheduling.py    # booking rules: free slots, conflicts, cancel
 │   ├── search.py        # service search
 │   ├── config.py        # settings and environment variables
 │   ├── extensions.py    # SQLAlchemy and LoginManager
-│   ├── models/          # User, Area, Service, Professional, WorkingHours, TimeBlock, Appointment
+│   ├── models/          # User, Area, Service, Professional, WorkingHours, TimeBlock,
+│   │                    # Appointment, StatusChange, Notification
 │   ├── main/            # public pages
 │   ├── auth/            # login, logout, sign-up and form validation
 │   ├── booking/         # booking flow
 │   ├── dashboard/       # my bookings, my schedule, availability
-│   ├── admin/           # overview, staff approval, services, bookings
+│   ├── admin/           # overview, staff approval, services, bookings, walk-ins, reports
+│   ├── api/             # JSON API
 │   ├── templates/       # HTML (Jinja2)
 │   └── static/          # CSS
 ├── docs/SCOPE.md

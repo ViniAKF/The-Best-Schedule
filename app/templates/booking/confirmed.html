@@ -13,7 +13,9 @@
     <dt>When</dt><dd>{{ appointment.starts_at.strftime('%A, %B %d') }}, {{ appointment.starts_at.strftime('%H:%M') }} &ndash; {{ appointment.ends_at.strftime('%H:%M') }}</dd>
     <dt>Price</dt><dd>{{ appointment.price|money }}</dd>
   </dl>
+  <p class="small">A confirmation is in your <a href="{{ url_for('dashboard.inbox') }}">inbox</a>.</p>
   <a class="btn btn-primary" href="{{ url_for('dashboard.customer') }}">See my bookings</a>
-  <a class="btn btn-outline" href="{{ url_for('booking.catalog') }}">Book something else</a>
+  <a class="btn btn-outline" href="{{ url_for('dashboard.appointment_calendar', appointment_id=appointment.id) }}">Add to calendar</a>
+  <a class="btn btn-outline" href="{{ whatsapp_link(text=booking_message(appointment)) }}" target="_blank" rel="noopener">Share on WhatsApp</a>
 </section>
 {% endblock %}

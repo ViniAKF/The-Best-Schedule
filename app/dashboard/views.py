@@ -1,13 +1,15 @@
 from datetime import datetime, time, timedelta
 from itertools import groupby
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app import scheduling
 from app.access import role_required
 from app.dashboard import dashboard_bp
 from app.extensions import db
+from app.integrations import calendar_file
+from app.models._time import utcnow
 from app.models import Appointment, Service, TimeBlock, User, WorkingHours
 
 
@@ -59,7 +61,7 @@ def staff():
     return render_template("dashboard/staff.html", profile=profile, schedule=_by_day(visible))
 
 
-# --- Booking actions shared by customers, staff and admin -------------------------------
+# --- Booking details and actions shared by customers, staff and admin --------------------
 
 def _appointment_or_404(appointment_id):
     appointment = db.session.get(Appointment, appointment_id)
@@ -68,28 +70,92 @@ def _appointment_or_404(appointment_id):
     return appointment
 
 
-@dashboard_bp.post("/appointments/<int:appointment_id>/cancel")
+def _can_view(appointment, user):
+    return (
+        user.is_admin
+        or appointment.customer_id == user.id
+        or (user.is_professional and user.professional and appointment.professional_id == user.professional.id)
+    )
+
+
+def _visible_appointment(appointment_id):
+    appointment = _appointment_or_404(appointment_id)
+    if not _can_view(appointment, current_user):
+        abort(404)
+    return appointment
+
+
+@dashboard_bp.get("/appointments/<int:appointment_id>")
 @login_required
-def cancel_appointment(appointment_id):
+def appointment_detail(appointment_id):
+    appointment = _visible_appointment(appointment_id)
+    return render_template("dashboard/appointment.html", a=appointment)
+
+
+@dashboard_bp.get("/appointments/<int:appointment_id>/calendar.ics")
+@login_required
+def appointment_calendar(appointment_id):
+    appointment = _visible_appointment(appointment_id)
+    return Response(
+        calendar_file(appointment),
+        mimetype="text/calendar",
+        headers={"Content-Disposition": f"attachment; filename=booking-{appointment.code}.ics"},
+    )
+
+
+def _run_action(action, appointment_id, success_message):
     appointment = _appointment_or_404(appointment_id)
     try:
-        scheduling.cancel(appointment, current_user)
-        flash(f"Booking {appointment.code} was cancelled. The time is free again.", "info")
+        action(appointment)
+        flash(success_message(appointment), "success")
     except scheduling.BookingError as error:
         flash(str(error), "error")
     return _back_to_dashboard()
+
+
+@dashboard_bp.post("/appointments/<int:appointment_id>/cancel")
+@login_required
+def cancel_appointment(appointment_id):
+    reason = request.form.get("reason", "").strip()
+    return _run_action(
+        lambda a: scheduling.cancel(a, current_user, reason),
+        appointment_id,
+        lambda a: f"Booking {a.code} was cancelled. The time is free again.",
+    )
 
 
 @dashboard_bp.post("/appointments/<int:appointment_id>/complete")
 @login_required
 def complete_appointment(appointment_id):
-    appointment = _appointment_or_404(appointment_id)
-    try:
-        scheduling.complete(appointment, current_user)
-        flash(f"{appointment.service.name} with {appointment.customer.name} marked as done.", "success")
-    except scheduling.BookingError as error:
-        flash(str(error), "error")
-    return _back_to_dashboard()
+    return _run_action(
+        lambda a: scheduling.complete(a, current_user),
+        appointment_id,
+        lambda a: f"{a.service.name} with {a.customer.name} marked as done.",
+    )
+
+
+@dashboard_bp.post("/appointments/<int:appointment_id>/no-show")
+@login_required
+def no_show_appointment(appointment_id):
+    return _run_action(
+        lambda a: scheduling.mark_no_show(a, current_user),
+        appointment_id,
+        lambda a: f"{a.customer.name} was marked as absent.",
+    )
+
+
+# --- Notifications inbox ----------------------------------------------------------------
+
+@dashboard_bp.get("/notifications")
+@login_required
+def inbox():
+    items = list(current_user.notifications)
+    unread_ids = {n.id for n in items if n.read_at is None}
+    for n in items:
+        if n.read_at is None:
+            n.read_at = utcnow()
+    db.session.commit()
+    return render_template("dashboard/inbox.html", items=items, unread_ids=unread_ids)
 
 
 # --- Staff availability -----------------------------------------------------------------

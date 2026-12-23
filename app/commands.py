@@ -1,4 +1,5 @@
 """Terminal commands: `flask --app app seed [--demo] [--reset]`."""
+import random
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
@@ -8,7 +9,7 @@ from flask import current_app
 from app import scheduling
 from app.catalog_data import AREAS, DEMO_TEAM, SERVICES
 from app.extensions import db
-from app.models import Appointment, Area, Professional, Service, User
+from app.models import Appointment, Area, Professional, Service, StatusChange, User
 from app.models.availability import default_working_hours
 
 
@@ -66,21 +67,53 @@ def _create_demo_data():
     db.session.flush()
 
     if not customer.appointments:
+        _demo_history(services)
         day = _next_workday(scheduling.now().date())
         carlos = User.find_by_email("carlos@thebestschedule.com").professional
         ana = User.find_by_email("ana@thebestschedule.com").professional
+        db.session.commit()
         for professional, service, start in [
             (carlos, services["Men's haircut"], time(10, 0)),
             (carlos, services["Beard trim"], time(11, 0)),
             (ana, services["Manicure"], time(14, 30)),
         ]:
-            starts_at = datetime.combine(day, start)
-            db.session.add(
-                Appointment(
+            scheduling.book(customer, professional, service, datetime.combine(day, start))
+
+
+def _demo_history(services):
+    """Past bookings over the last four weeks, so the reports page has something to show."""
+    rng = random.Random(42)
+    customers = [User.find_by_email(e) for e in ("julia@example.com", "joao@example.com")]
+    team = [User.find_by_email(member[1]).professional for member in DEMO_TEAM]
+    outcomes = [Appointment.STATUS_COMPLETED] * 8 + [Appointment.STATUS_CANCELLED, Appointment.STATUS_NO_SHOW]
+    today = scheduling.now().date()
+
+    for days_ago in range(28, 0, -1):
+        day = today - timedelta(days=days_ago)
+        if day.weekday() == 6:
+            continue
+        for professional in team:
+            hour = 9
+            for _ in range(rng.randint(1, 4)):
+                service = rng.choice(professional.services)
+                starts_at = datetime.combine(day, time(hour, rng.choice((0, 30))))
+                ends_at = starts_at + timedelta(minutes=service.duration_min)
+                if ends_at.time() > time(18, 0):
+                    break
+                status = rng.choice(outcomes)
+                customer = rng.choice(customers)
+                appointment = Appointment(
                     customer=customer, professional=professional, service=service, price=service.price,
-                    starts_at=starts_at, ends_at=starts_at + timedelta(minutes=service.duration_min),
+                    starts_at=starts_at, ends_at=ends_at, status=status, created_by=customer,
                 )
-            )
+                db.session.add(appointment)
+                appointment.history.append(StatusChange(to_status=Appointment.STATUS_CONFIRMED,
+                                                        changed_by=customer, note="Booked online"))
+                appointment.history.append(StatusChange(from_status=Appointment.STATUS_CONFIRMED, to_status=status,
+                                                        changed_by=professional.user, note="Demo data"))
+                hour = ends_at.hour + 1
+                if hour == 12:
+                    hour = 13
 
 
 @click.command("seed")
@@ -107,3 +140,10 @@ def seed(demo, reset):
     click.echo(f"Catalog ready: {len(AREAS)} areas and {len(SERVICES)} services. Administrator ready.")
     if demo:
         click.echo("Demo data ready (see README for the sample logins).")
+
+
+@click.command("send-reminders")
+def send_reminders():
+    """Send a reminder for every confirmed booking happening tomorrow (run once a day)."""
+    count = scheduling.send_reminders()
+    click.echo(f"{count} reminder(s) sent.")

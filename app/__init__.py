@@ -14,11 +14,18 @@ def create_app(settings=Settings):
     login_manager.init_app(app)
     register_filters(app)
 
-    from app import scheduling
+    from app import integrations, scheduling
 
-    app.jinja_env.globals.update(can_cancel=scheduling.can_cancel, can_complete=scheduling.can_complete)
+    app.jinja_env.globals.update(
+        can_cancel=scheduling.can_cancel,
+        can_complete=scheduling.can_complete,
+        can_mark_no_show=scheduling.can_mark_no_show,
+        whatsapp_link=integrations.whatsapp_link,
+        booking_message=integrations.booking_message,
+    )
 
     from app.admin import admin_bp
+    from app.api import api_bp
     from app.auth import auth_bp
     from app.booking import booking_bp
     from app.dashboard import dashboard_bp
@@ -29,10 +36,12 @@ def create_app(settings=Settings):
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(booking_bp)
+    app.register_blueprint(api_bp)
 
-    from app.commands import seed
+    from app.commands import seed, send_reminders
 
     app.cli.add_command(seed)
+    app.cli.add_command(send_reminders)
 
     with app.app_context():
         db.create_all()

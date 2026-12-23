@@ -27,7 +27,12 @@ class User(UserMixin, db.Model):
     professional = db.relationship("Professional", back_populates="user", uselist=False)
     # Appointments this user booked as a customer
     appointments = db.relationship(
-        "Appointment", back_populates="customer", order_by="Appointment.starts_at"
+        "Appointment", back_populates="customer", order_by="Appointment.starts_at",
+        foreign_keys="Appointment.customer_id",
+    )
+    notifications = db.relationship(
+        "Notification", back_populates="user", order_by="Notification.id.desc()",
+        cascade="all, delete-orphan",
     )
 
     def set_password(self, plain_password):
@@ -47,6 +52,17 @@ class User(UserMixin, db.Model):
     @property
     def is_customer(self):
         return self.role == self.ROLE_CUSTOMER
+
+    WALK_IN_DOMAIN = "walk-in.thebestschedule.local"
+
+    @property
+    def has_real_email(self):
+        """Walk-in customers created by the admin may not have an email."""
+        return not self.email.endswith("@" + self.WALK_IN_DOMAIN)
+
+    @property
+    def unread_count(self):
+        return sum(1 for n in self.notifications if n.read_at is None)
 
     @property
     def first_name(self):
