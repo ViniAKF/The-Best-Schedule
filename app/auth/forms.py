@@ -12,7 +12,6 @@ def validate_account(form):
     errors = {}
     name = form.get("name", "").strip()
     email = User.normalize_email(form.get("email"))
-    password = form.get("password", "")
 
     if len(name) < 2:
         errors["name"] = "Enter your full name."
@@ -20,11 +19,19 @@ def validate_account(form):
         errors["email"] = "Enter a valid email address."
     elif User.find_by_email(email):
         errors["email"] = "There is already an account with this email."
-    if len(password) < MIN_PASSWORD_LENGTH:
-        errors["password"] = f"The password needs at least {MIN_PASSWORD_LENGTH} characters."
-    elif password != form.get("password_confirm", ""):
-        errors["password_confirm"] = "The passwords do not match."
+    errors.update(validate_password(form))
     return errors
+
+
+def validate_password(form):
+    password = form.get("password", "")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return {"password": f"The password needs at least {MIN_PASSWORD_LENGTH} characters."}
+    if password.isdigit() or password.isalpha():
+        return {"password": "Use letters and numbers in the password."}
+    if password != form.get("password_confirm", ""):
+        return {"password_confirm": "The passwords do not match."}
+    return {}
 
 
 def validate_professional(form):

@@ -8,6 +8,18 @@ class Settings:
     SQLALCHEMY_DATABASE_URI = os.getenv("TBS_DATABASE_URL", "sqlite:///the_best_schedule.db")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    # Security
+    CSRF_ENABLED = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.getenv("TBS_HTTPS", "0") == "1"  # turn on when served over HTTPS
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    LOGIN_MAX_ATTEMPTS = 5  # failed logins per email...
+    LOGIN_LOCK_MINUTES = 15  # ...within this many minutes lock the email for that time
+    RESET_TOKEN_HOURS = 1  # password-reset links expire after 1 hour
+
     # Administrator account created by `flask seed`
     ADMIN_EMAIL = os.getenv("TBS_ADMIN_EMAIL", "admin@thebestschedule.com")
     ADMIN_PASSWORD = os.getenv("TBS_ADMIN_PASSWORD", "admin123")
@@ -32,3 +44,4 @@ class TestSettings(Settings):
     SECRET_KEY = "test"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     MAIL_SERVER = ""
+    CSRF_ENABLED = False  # tests post forms directly; test_security.py turns it on

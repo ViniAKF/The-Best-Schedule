@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Password link · The Best Schedule{% endblock %}
+
+{% block content %}
+<section class="panel panel-wide">
+  <a class="small" href="{{ url_for('admin.people') }}">&larr; People</a>
+  <h1>Password link for {{ person.name }}</h1>
+  <p class="subtitle">Send this link to {{ person.first_name }} (for example by WhatsApp). It lets them choose a new password and works for {{ config.RESET_TOKEN_HOURS }} hour(s), only once.</p>
+  <p class="link-box">{{ link }}</p>
+  {% if person.phone %}
+    <a class="btn btn-primary" href="{{ whatsapp_link(person.phone, 'Hi ' ~ person.first_name ~ '! Choose your password for The Best Schedule here: ' ~ link) }}" target="_blank" rel="noopener">Send by WhatsApp</a>
+  {% endif %}
+</section>
+{% endblock %}

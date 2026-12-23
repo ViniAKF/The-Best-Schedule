@@ -7,7 +7,7 @@ from app import notifications, scheduling
 from app.extensions import db
 from app.integrations import calendar_file, whatsapp_link
 from app.models import Appointment, Notification, User
-from tests.conftest import make_professional, service
+from tests.conftest import FakeSMTP, make_professional, service
 
 MONDAY_9 = datetime(2030, 1, 7, 9, 0)
 MONDAY_15 = datetime(2030, 1, 7, 15, 0)
@@ -63,36 +63,6 @@ def test_admin_cancel_notifies_both(people):
     assert inbox(people.pedro.user)[-1].kind == "cancelled"
 
 
-class FakeSMTP:
-    sent = []
-    fail = False
-
-    def __init__(self, host, port, timeout):
-        if FakeSMTP.fail:
-            raise OSError("mail server down")
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-    def starttls(self):
-        pass
-
-    def login(self, user, password):
-        pass
-
-    def send_message(self, message):
-        FakeSMTP.sent.append(message)
-
-
-@pytest.fixture
-def mail(app, monkeypatch):
-    monkeypatch.setattr(notifications.smtplib, "SMTP", FakeSMTP)
-    app.config["MAIL_SERVER"] = "smtp.example.com"
-    FakeSMTP.sent, FakeSMTP.fail = [], False
-    return FakeSMTP
 
 
 def test_emails_are_sent_when_configured(people, mail):

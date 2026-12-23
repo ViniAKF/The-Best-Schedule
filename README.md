@@ -6,20 +6,26 @@ The goal is to replace manual booking (WhatsApp and phone calls) with a system w
 
 ## Current state
 
-**Sprint 1:** home page, login and logout.
+The project is complete: all six sprints of the plan are done. The history of each sprint is in [CHANGELOG.md](CHANGELOG.md).
 
-**Sprint 2:** customer and staff sign-up, roles (customer, professional, admin), staff approval, role dashboards.
+| Sprint | What it added |
+|---|---|
+| S1 | Home page, login and logout |
+| S2 | Customer and staff sign-up, roles (customer, professional, admin), staff approval, role dashboards |
+| S3 | Services catalog and search, working hours, free slots, booking by professional or by time, cancellation |
+| S4 | Booking history, no-shows, notifications and reminders, calendar files, WhatsApp, walk-in bookings, reports, JSON API |
+| S5 | Security (CSRF, login limit, password reset, secure cookies and headers), error pages, My account, People page, refactoring, 131 tests |
+| S6 | Final documentation: [architecture](docs/ARCHITECTURE.md), [user guide](docs/USER_GUIDE.md), [presentation and demo script](docs/PRESENTATION.md) |
 
-**Sprint 3:** services, schedules and booking (details below).
-
-**Sprint 4 (this version): expansion and integration**
-- **Booking history:** every status change (booked, cancelled, done, no-show) is saved with who made it, when and why, and shown on each booking's page.
-- **No-shows:** the professional or the admin can mark a customer as absent once the appointment has started. It counts in the reports.
-- **Automatic messages:** confirmations go to the customer and the professional, cancellations to the other side, staff approval to the new employee, and a reminder the day before (`flask --app app send-reminders`, run once a day). Everything appears in the user's **Inbox**, and is also emailed when an SMTP server is configured.
-- **Calendar and WhatsApp:** each booking can be downloaded as an `.ics` file (Google Calendar, Outlook, phone) and shared on WhatsApp. Staff get a WhatsApp button to message the customer.
-- **Bookings at the salon:** the admin books for customers who call or walk in (`/admin/bookings/new`), for an existing customer or a new one with just name and phone. The 1-hour online notice does not apply here.
-- **Reports** (`/admin/reports`): bookings, revenue, cancellation and no-show rates, most booked services, busiest weekdays and each professional's occupancy for any period, plus a CSV download.
-- **JSON API** (`/api/...`) with the same rules as the site, ready for a mobile app. See [API](#json-api) below.
+**Sprint 5: testing and security**
+- **CSRF protection:** every form carries a secret token tied to the session, and a form sent without it is refused. API calls that change data must be sent as JSON, which another site cannot fake from a browser.
+- **Login limit:** after 5 wrong passwords for the same email, logins for that email are paused for 15 minutes (on the site and on the API).
+- **Password reset:** "Forgot your password?" on the login page emails a link that works once and for 1 hour. The answer is the same whether the email exists or not. Customers who booked at the salon without an email get the link from the admin (People page), who can send it by WhatsApp.
+- **Stronger passwords:** at least 8 characters with letters and numbers.
+- **Cookies and headers:** session cookies are `HttpOnly` and `SameSite=Lax` (and `Secure` with `TBS_HTTPS=1`). Every page sends `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`. The app warns at start-up if the default secret key is used in production.
+- **Error pages:** friendly pages for 400, 403, 404, 405, 429 and 500, and JSON errors under `/api`.
+- **Missing pages added:** *My account* (everyone edits their details and changes password, staff also edit job title and bio), *People* for the admin (team and customer list with search, deactivate or reactivate a professional who left or is on leave, password links), and a notice on the staff dashboard when their profile is inactive.
+- **Refactoring:** the admin code was split by subject (team, catalog, bookings, reports), validation of passwords was moved to one function, email sending was separated from the inbox, and the test helpers were shared in `tests/conftest.py`.
 
 **Sprint 3 details**
 - **Services catalog:** 25 services in 5 areas (Hair, Barber, Nails, Facial aesthetics, Massage), each with duration and price. The admin adds, edits and deactivates services at `/admin/services`.
@@ -76,7 +82,7 @@ flask --app app run --debug
 
 Open http://127.0.0.1:5000. Tables are created automatically on the first run and the database lives in `instance/the_best_schedule.db`.
 
-> **Upgrading from an earlier version?** The tables changed again in Sprint 4, so recreate the database once with
+> **Upgrading from an earlier version?** The tables changed again in Sprint 5 (new `login_attempts` table), so recreate the database once with
 > `flask --app app seed --demo --reset` (it asks for confirmation and deletes all existing data).
 
 ### The seed command
@@ -123,7 +129,7 @@ If the mail server fails, the booking still works and the message stays in the i
 pytest
 ```
 
-101 tests cover sign-up, access control, free slots, conflicts, cancellation, search, the booking pages, staff availability, the admin pages, history, notifications (with a fake mail server), reminders, walk-in bookings, reports and the API. They run on a frozen clock, so they give the same result on any day.
+131 tests cover sign-up, access control, free slots, conflicts, cancellation, search, the booking pages, staff availability, the admin pages, history, notifications (with a fake mail server), reminders, walk-in bookings, reports, the API, and the Sprint 5 security features (CSRF, login limit, password reset, headers, error pages). They run on a frozen clock, so they give the same result on any day. Run `pytest -q` for a short summary or `pytest tests/test_security.py` for one file.
 
 ## Environment variables
 
@@ -133,6 +139,7 @@ pytest
 | `TBS_DATABASE_URL` | `sqlite:///the_best_schedule.db` | Database connection |
 | `TBS_ADMIN_EMAIL` | `admin@thebestschedule.com` | Admin created by `seed` |
 | `TBS_ADMIN_PASSWORD` | `admin123` | Admin password |
+| `TBS_HTTPS` | off | Set to `1` when the site runs on HTTPS, so cookies are only sent over HTTPS |
 
 ## Routes
 
@@ -142,6 +149,8 @@ pytest
 | GET, POST | `/login` · `/logout` | Log in / out | public / logged in |
 | GET | `/register` | Choose account type | public |
 | GET, POST | `/register/customer` · `/register/staff` | Sign-up | public |
+| GET, POST | `/forgot-password` · `/reset-password/<token>` | Ask for a reset link / choose a new password | public |
+| GET, POST | `/account` · POST `/account/password` | My details / change password | logged in |
 | GET | `/book/?q=&area=` | Services catalog and search | public |
 | GET | `/book/<service>` | Choose "by professional" or "by time" | public |
 | GET | `/book/<service>/professional[/<pro>]?day=` | Professionals, then their free times | public |
@@ -163,10 +172,13 @@ pytest
 | GET | `/admin/services` | Services catalog | admin |
 | GET, POST | `/admin/services/new` · `/admin/services/<id>/edit` | Create / edit service | admin |
 | POST | `/admin/staff/<id>/approve` · `/reject` | Staff approval | admin |
+| GET | `/admin/people?q=` | Team and customers | admin |
+| POST | `/admin/staff/<id>/active` | Deactivate / reactivate a professional | admin |
+| POST | `/admin/people/<id>/reset-link` | Password link for a person | admin |
 
 ## JSON API
 
-All answers are JSON. Errors look like `{"error": "message", "status": 409}`. The API uses the same login session (cookie) as the site, so log in first with `/api/auth/login`.
+All answers are JSON. Errors look like `{"error": "message", "status": 409}`. Requests that change data (POST, PATCH) must send a JSON body with `Content-Type: application/json`; this is part of the CSRF protection. The API uses the same login session (cookie) as the site, so log in first with `/api/auth/login`.
 
 | Method | Route | Body / query | Access |
 |---|---|---|---|
@@ -199,6 +211,8 @@ the-best-schedule/
 ├── app/
 │   ├── __init__.py      # create_app
 │   ├── access.py        # role_required decorator
+│   ├── security.py      # CSRF, login limit, reset tokens, security headers
+│   ├── errors.py        # error pages and JSON errors
 │   ├── catalog_data.py  # starting services, default hours, demo team
 │   ├── commands.py      # `flask seed`, `flask send-reminders`
 │   ├── formatting.py    # R$ prices and template filters
@@ -212,14 +226,15 @@ the-best-schedule/
 │   ├── models/          # User, Area, Service, Professional, WorkingHours, TimeBlock,
 │   │                    # Appointment, StatusChange, Notification
 │   ├── main/            # public pages
-│   ├── auth/            # login, logout, sign-up and form validation
 │   ├── booking/         # booking flow
 │   ├── dashboard/       # my bookings, my schedule, availability
-│   ├── admin/           # overview, staff approval, services, bookings, walk-ins, reports
+│   ├── auth/            # login, sign-up, password reset, my account
+│   ├── admin/           # views (team, people), catalog, bookings (walk-ins), reporting
 │   ├── api/             # JSON API
 │   ├── templates/       # HTML (Jinja2)
 │   └── static/          # CSS
-├── docs/SCOPE.md
+├── docs/             # SCOPE, ARCHITECTURE, USER_GUIDE, PRESENTATION
+├── CHANGELOG.md
 ├── tests/
 ├── requirements.txt
 └── run.py

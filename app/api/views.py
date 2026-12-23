@@ -4,7 +4,7 @@ from functools import wraps
 from flask import abort, jsonify, request
 from flask_login import current_user, login_user, logout_user
 
-from app import scheduling
+from app import scheduling, security
 from app.api import api_bp
 from app.auth.forms import validate_account
 from app.extensions import db
@@ -100,9 +100,14 @@ def appointment_json(a):
 @api_bp.post("/auth/login")
 def login():
     data = _body()
-    user = User.find_by_email(data.get("email"))
+    email = User.normalize_email(str(data.get("email", "")))
+    if security.login_locked(email):
+        abort(429, security.lock_message())
+    user = User.find_by_email(email)
     if not user or not user.check_password(str(data.get("password", ""))):
+        security.record_failed_login(email)
         abort(401, "Wrong email or password.")
+    security.clear_failed_logins(email)
     login_user(user)
     return jsonify(user=user_json(user))
 

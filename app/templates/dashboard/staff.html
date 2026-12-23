@@ -12,6 +12,12 @@
   <a class="btn btn-outline" href="{{ url_for('dashboard.availability') }}">Hours, services and days off</a>
 </div>
 
+{% if profile.approved and not profile.active %}
+  <div class="alert alert-error">
+    Your profile is inactive, so customers cannot book you right now.
+    Please talk to the salon administration to turn it back on.
+  </div>
+{% endif %}
 {% if not profile.approved %}
   <div class="alert alert-info">
     Your profile is waiting for approval by the salon administration.

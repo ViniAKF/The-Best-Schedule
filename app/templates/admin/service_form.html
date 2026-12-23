@@ -9,6 +9,7 @@
   <h1>{{ "Edit " ~ service.name if service else "New service" }}</h1>
 
   <form method="post" class="form" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ field("name", "Name", form, errors) }}
 
     <div class="field{% if errors.get('area_id') %} has-error{% endif %}">

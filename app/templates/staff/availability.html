@@ -10,6 +10,7 @@
   <h2>Working hours</h2>
   <p class="small muted">Use the second period for a split day, for example 09:00–12:00 and 13:00–18:00.</p>
   <form method="post" action="{{ url_for('dashboard.save_hours') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <table class="table hours">
       <thead><tr><th>Day</th><th>Works</th><th>Period 1</th><th>Period 2 (optional)</th></tr></thead>
       <tbody>
@@ -40,6 +41,7 @@
 <section class="section card">
   <h2>Services I perform</h2>
   <form method="post" action="{{ url_for('dashboard.save_services') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% for area, services in services_by_area.items() %}
       <fieldset class="service-group">
         <legend>{{ area.name }}</legend>
@@ -71,6 +73,7 @@
             {% if b.reason %}<span class="muted">· {{ b.reason }}</span>{% endif %}
           </span>
           <form method="post" action="{{ url_for('dashboard.delete_block', block_id=b.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn-outline btn-small" type="submit">Remove</button>
           </form>
         </li>
@@ -81,6 +84,7 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('dashboard.add_block') }}" class="inline-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="field"><label for="day">Day</label><input id="day" type="date" name="day" min="{{ today.isoformat() }}" required></div>
     <div class="field"><label for="start">From</label><input id="start" type="time" name="start" step="900"></div>
     <div class="field"><label for="end">To</label><input id="end" type="time" name="end" step="900"></div>

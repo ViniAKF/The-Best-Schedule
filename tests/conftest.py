@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from app import create_app, scheduling
+from app import create_app, notifications, scheduling
 from app.config import TestSettings
 from app.extensions import db
 from app.models import Area, Professional, Service, User
@@ -92,3 +92,35 @@ def people(app):
         bruno = User.find_by_email("bruno@example.com").professional
 
     return People
+
+
+class FakeSMTP:
+    sent = []
+    fail = False
+
+    def __init__(self, host, port, timeout):
+        if FakeSMTP.fail:
+            raise OSError("mail server down")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def starttls(self):
+        pass
+
+    def login(self, user, password):
+        pass
+
+    def send_message(self, message):
+        FakeSMTP.sent.append(message)
+
+
+@pytest.fixture
+def mail(app, monkeypatch):
+    monkeypatch.setattr(notifications.smtplib, "SMTP", FakeSMTP)
+    app.config["MAIL_SERVER"] = "smtp.example.com"
+    FakeSMTP.sent, FakeSMTP.fail = [], False
+    return FakeSMTP

@@ -8,6 +8,7 @@
   <p class="subtitle">Customers and staff use the same login.</p>
 
   <form method="post" class="form" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="field">
       <label for="email">Email</label>
       <input id="email" name="email" type="email" value="{{ email or '' }}"
@@ -19,6 +20,7 @@
     </div>
     <label class="checkbox"><input name="remember_me" type="checkbox"> Keep me logged in</label>
     <button class="btn btn-primary btn-wide" type="submit">Log in</button>
+    <p class="small center"><a href="{{ url_for('auth.forgot_password') }}">Forgot your password?</a></p>
   </form>
 
   <p class="small center">No account yet? <a href="{{ url_for('auth.register_customer', next=request.args.get('next')) }}">Sign up</a></p>

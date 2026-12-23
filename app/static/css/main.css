@@ -315,3 +315,10 @@ tr.inactive td { color: var(--muted); }
 .small-bar { display: inline-block; width: 5rem; vertical-align: middle; }
 .stat strong { font-size: 1.5rem; }
 .day-nav label { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Sprint 5: errors, account, people */
+.error-code { margin: 0; font-size: 3rem; font-weight: 800; color: var(--primary); }
+.link-box { word-break: break-all; padding: 0.6rem; background: #f6eef2; border-radius: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; }
+tr.inactive td { opacity: 0.6; }
+.menu > a.greeting { color: var(--muted); font-weight: 400; }
+.actions .btn-small { white-space: nowrap; }

@@ -27,9 +27,11 @@
             <td>
               <div class="actions">
                 <form method="post" action="{{ url_for('admin.approve_staff', professional_id=pro.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-primary btn-small" type="submit">Approve</button>
                 </form>
                 <form method="post" action="{{ url_for('admin.reject_staff', professional_id=pro.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-outline btn-small" type="submit">Reject</button>
                 </form>
               </div>

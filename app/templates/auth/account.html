@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_form.html" import field %}
+
+{% block title %}My account · The Best Schedule{% endblock %}
+
+{% block content %}
+<h1>My account</h1>
+<p class="subtitle">{{ current_user.email if current_user.has_real_email else "No email registered (account created at the salon)" }} &middot; {{ current_user.role }}</p>
+
+<div class="grid grid-2 detail">
+  <section class="card">
+    <h2>My details</h2>
+    {% set values = form if form else {
+      "name": current_user.name, "phone": current_user.phone or "",
+      "job_title": current_user.professional.job_title if current_user.is_professional else "",
+      "bio": current_user.professional.bio if current_user.is_professional else ""} %}
+    <form method="post" class="form" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ field("name", "Full name", values, errors, autocomplete="name") }}
+      {{ field("phone", "Phone", values, errors, type="tel", autocomplete="tel", required=False) }}
+      {% if current_user.is_professional %}
+        {{ field("job_title", "Job title", values, errors) }}
+        <div class="field">
+          <label for="bio">Short bio</label>
+          <textarea id="bio" name="bio" rows="3" maxlength="500">{{ values.get('bio', '') }}</textarea>
+        </div>
+      {% endif %}
+      <button class="btn btn-primary" type="submit">Save details</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Change password</h2>
+    <form method="post" action="{{ url_for('auth.change_password') }}" class="form" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ field("current_password", "Current password", {}, {}, type="password", autocomplete="current-password") }}
+      {{ field("password", "New password (at least " ~ min_length ~ " characters, letters and numbers)", {}, {}, type="password", autocomplete="new-password") }}
+      {{ field("password_confirm", "Confirm new password", {}, {}, type="password", autocomplete="new-password") }}
+      <button class="btn btn-primary" type="submit">Change password</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

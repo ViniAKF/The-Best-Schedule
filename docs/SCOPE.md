@@ -38,7 +38,7 @@ Python, Flask, Flask-Login, Flask-SQLAlchemy, SQLite, Jinja2 and pytest. Version
 | Visitor | | See the home page, areas and team |
 | Customer | Self sign-up at `/register/customer`, or created by the admin when booking a walk-in | Book with a chosen professional, see and cancel own bookings, receive notifications |
 | Professional | Self sign-up at `/register/staff`, then approved by an admin | See own schedule and customers booked, set working hours, services and days off, cancel or mark bookings as done or no-show, message customers on WhatsApp |
-| Admin | `flask seed` | Approve staff, manage the catalog and all bookings, book for walk-in customers, see reports |
+| Admin | `flask seed` | Approve, deactivate and reactivate staff, manage the catalog and all bookings, book for walk-in customers, send password links, see reports |
 
 Staff sign-up needs approval so that nobody can pose as a salon employee and appear to customers.
 
@@ -56,6 +56,7 @@ Staff sign-up needs approval so that nobody can pose as a salon employee and app
 | `appointments` | id, code, customer_id, professional_id, service_id, starts_at, ends_at, status, price, notes, created_at, cancelled_at, created_by_id, reminder_sent_at | S2, S3, S4 |
 | `status_history` | id, appointment_id, from_status, to_status, changed_by_id, note, changed_at | S4 |
 | `notifications` | id, user_id, appointment_id, kind, subject, body, created_at, read_at, emailed_at | S4 |
+| `login_attempts` | id, email, ip, created_at (failed logins, for the login limit) | S5 |
 
 Appointment statuses: `pending`, `confirmed`, `cancelled`, `completed`, `no_show`. Online bookings are confirmed immediately. The price is copied into the appointment so later price changes do not alter past bookings.
 
@@ -79,5 +80,7 @@ Durations and prices are in `app/catalog_data.py` and can be changed by the admi
 | 1 | S2 | Basic features | Customer and staff sign-up, roles and access control, staff approval, areas, role dashboards. |
 | 2 | S3 | Remaining features | Services catalog and search, working hours, time blocks, free slots, booking by professional or by time, automatic confirmation, cancellation, conflict rules. |
 | 2 | S4 | Expansion and integration | Status history, no-shows, automatic notifications (inbox and email) and reminders, calendar files and WhatsApp links, admin booking for walk-in customers, reports with CSV, JSON API. |
-| 3 | S5 (planned) | Testing | CSRF protection on forms, password reset, rate limiting on login, more tests, refactoring. |
-| 3 | S6 | Results | Final documentation, adjustments and presentation. |
+| 3 | S5 | Testing | CSRF protection, login limit, password reset, secure cookies and headers, error pages, My account and People pages, deactivating staff, refactoring, 131 automated tests. |
+| 3 | S6 | Results | Final documentation (README, architecture, user guide, changelog), final adjustments, presentation outline and demo script. |
+
+All six sprints are done.

@@ -18,17 +18,22 @@ def _when(appointment):
 
 
 def _send_email(notification):
+    if _send_mail(notification.user, notification.subject, notification.body):
+        notification.emailed_at = utcnow()
+
+
+def _send_mail(user, subject, body):
+    """Returns True when the email was sent. Without a mail server it does nothing."""
     config = current_app.config
-    user = notification.user
     if not config.get("MAIL_SERVER") or not user.has_real_email:
-        current_app.logger.info("Inbox only (no email sent) to %s: %s", user.email, notification.subject)
-        return
+        current_app.logger.info("Inbox only (no email sent) to %s: %s", user.email, subject)
+        return False
 
     message = EmailMessage()
-    message["Subject"] = f"[The Best Schedule] {notification.subject}"
+    message["Subject"] = f"[The Best Schedule] {subject}"
     message["From"] = config["MAIL_SENDER"]
     message["To"] = user.email
-    message.set_content(f"Hi {user.first_name},\n\n{notification.body}\n\nThe Best Schedule")
+    message.set_content(f"Hi {user.first_name},\n\n{body}\n\nThe Best Schedule")
     try:
         with smtplib.SMTP(config["MAIL_SERVER"], config["MAIL_PORT"], timeout=10) as smtp:
             if config.get("MAIL_USE_TLS"):
@@ -36,10 +41,11 @@ def _send_email(notification):
             if config.get("MAIL_USERNAME"):
                 smtp.login(config["MAIL_USERNAME"], config["MAIL_PASSWORD"])
             smtp.send_message(message)
-        notification.emailed_at = utcnow()
+        return True
     except (OSError, smtplib.SMTPException) as error:
         # A failing mail server must never break a booking; the inbox still has the message.
         current_app.logger.warning("Could not email %s: %s", user.email, error)
+        return False
 
 
 def notify(user, kind, subject, body, appointment=None):
@@ -96,3 +102,16 @@ def staff_approved(professional):
     notify(professional.user, Notification.KIND_ACCOUNT, "Your staff profile was approved",
            "Customers can now find you and book your services. "
            "Check your working hours and services on the Availability page.")
+
+
+def password_reset(user, link):
+    """Sent only by email, never to the inbox (reading the inbox needs a login).
+    Without a mail server the link is written to the server log, so a developer can still use it."""
+    if not current_app.config.get("MAIL_SERVER"):
+        current_app.logger.warning("Password reset link for %s (no mail server configured): %s", user.email, link)
+        return
+    _send_mail(
+        user, "Choose a new password",
+        f"Someone asked to reset your password. To choose a new one, open this link within "
+        f"{current_app.config['RESET_TOKEN_HOURS']} hour(s):\n{link}\n\nIf it was not you, ignore this email.",
+    )

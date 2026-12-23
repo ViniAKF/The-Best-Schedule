@@ -15,6 +15,7 @@
     <dt>Price</dt><dd>{{ service.price_label }} <span class="muted">(paid at the salon)</span></dd>
   </dl>
   <form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="service" value="{{ service.id }}">
     <input type="hidden" name="professional" value="{{ professional.id }}">
     <input type="hidden" name="slot" value="{{ starts_at.strftime('%Y-%m-%dT%H:%M') }}">

@@ -15,6 +15,7 @@
   {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
 
   <form method="post" class="form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="service" value="{{ service.id }}">
     <input type="hidden" name="professional" value="{{ professional.id }}">
     <input type="hidden" name="slot" value="{{ starts_at.strftime('%Y-%m-%dT%H:%M') }}">

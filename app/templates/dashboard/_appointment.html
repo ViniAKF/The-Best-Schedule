@@ -1,6 +1,7 @@
 {% macro actions(a, back, small=True) %}
   {% if can_complete(a, current_user) %}
     <form method="post" action="{{ url_for('dashboard.complete_appointment', appointment_id=a.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="back" value="{{ back }}">
       <button class="btn btn-primary{% if small %} btn-small{% endif %}" type="submit">Mark done</button>
     </form>
@@ -8,6 +9,7 @@
   {% if can_mark_no_show(a, current_user) %}
     <form method="post" action="{{ url_for('dashboard.no_show_appointment', appointment_id=a.id) }}"
           onsubmit="return confirm('Mark {{ a.customer.first_name }} as absent?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="back" value="{{ back }}">
       <button class="btn btn-outline{% if small %} btn-small{% endif %}" type="submit">No-show</button>
     </form>
@@ -15,6 +17,7 @@
   {% if can_cancel(a, current_user) %}
     <form method="post" action="{{ url_for('dashboard.cancel_appointment', appointment_id=a.id) }}"
           onsubmit="return confirm('Cancel this booking?');">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="back" value="{{ back }}">
       <button class="btn btn-outline{% if small %} btn-small{% endif %}" type="submit">Cancel</button>
     </form>

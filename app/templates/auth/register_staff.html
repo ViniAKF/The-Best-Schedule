@@ -11,6 +11,7 @@
   </p>
 
   <form method="post" class="form" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ account_fields(form, errors, phone_required=True) }}
 
     <div class="field{% if errors.get('area_id') %} has-error{% endif %}">
